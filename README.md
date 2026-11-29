@@ -1,2 +1,42 @@
 # local-ai-document-assistant
-Assistant that helps with semantic search through PDF, markdown files and links. Works autonomously on a local model with no data uploading outside.
+
+This project belongs to the **Offline-First Research & Note Copilot** track.
+
+The local-ai-document-assistant helps with semantic search through PDF and Markdown files. It works fully offline on a local model; no data leaves your machine.
+
+## Why this tool
+
+### The problem: full-text search finds words, not meaning
+
+When you search your own PDFs and Markdown notes, you often remember the idea but not the exact wording.
+
+- **Same meaning, different words.** A note about "burnout after the release" does not show up for the query "why was the team exhausted in spring". Semantic search matches by meaning and intent, not by keywords.
+- **Questions that span several documents.** Comparing documents or drawing a conclusion from them usually means opening files one by one, copying fragments and comparing them by hand. The assistant answers such questions across documents in one query, and nothing has to be exported or uploaded anywhere to do it.
+- **Answers you can check.** Every answer points to the source documents and the exact fragments it is based on.
+
+### Why it must work fully offline
+
+- **The documents are private.** Personal notes, journals, research drafts and confidential work documents must not leave the machine. Uploading them to a third-party service is risky and often not allowed.
+- **The conversation history is private too.** Cloud assistants usually keep chat sessions on their servers, where they may be reviewed or used for training. Here, sessions are stored only on the local machine, and nobody outside can see them.
+
+### Who it is for
+
+A person, a family or a small project group whose members have no secrets from each other, with a large collection of documents, for example:
+
+- notes and thoughts collected during research;
+- personal journals;
+- reference books and e-books;
+- recipes;
+- process descriptions and internal how-tos.
+
+### Scenarios
+
+- **Recall.** A researcher remembers an argument read months ago, but not the file or the wording. They describe it in their own words and get the passage with a reference to the source document.
+- **Compare.** "How do these two papers differ in their approach to X?" The assistant answers using both documents and shows which fragments it relied on.
+- **Reflect.** "When did I last write about feeling stuck, and what helped?" The question runs over a private journal that would never be uploaded to a cloud service.
+- **Look up a process.** A new member of a project group asks "How do we prepare a quarterly report?" and gets an answer from the group's how-tos, with links to the relevant fragments.
+
+### Where it is a poor fit
+
+- **Frequently auto-generated files.** Large sets of files that are generated often and in bulk, such as build output, logs or generated code, have to be re-indexed after every change, so the index is always behind.
+- **Exact lookups.** To find a specific identifier, error code or literal phrase, regular full-text search (for example, `grep`) is faster and more reliable.
