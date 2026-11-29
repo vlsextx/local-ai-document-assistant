@@ -40,3 +40,22 @@ A person, a family or a small project group whose members have no secrets from e
 
 - **Frequently auto-generated files.** Large sets of files that are generated often and in bulk, such as build output, logs or generated code, have to be re-indexed after every change, so the index is always behind.
 - **Exact lookups.** To find a specific identifier, error code or literal phrase, regular full-text search (for example, `grep`) is faster and more reliable.
+
+## Roadmap
+
+### Weeks 1–2: foundation
+
+- [ ] Choose the stack and set up the project skeleton.
+- [ ] Deterministic parsing layer for PDF and Markdown files.
+- [ ] Chunking of parsed documents.
+- [ ] Local storage for documents, chunks and sessions.
+- [ ] TDD workflow with unit and integration tests.
+- [ ] Security: safe handling of untrusted files and no network access for document data.
+
+### Weeks 3–5: search and answers
+
+- [ ] Local models and embeddings (Ollama / llama.cpp).
+- [ ] Hybrid RAG: full-text search (BM25 / SQLite FTS5) + vector search + reranking.
+- [ ] MCP server that gives local clients access to the knowledge base.
+- [ ] Evals on a test set of documents.
+- [ ] Privacy and resource usage optimization.
