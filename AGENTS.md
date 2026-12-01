@@ -14,10 +14,23 @@
 
 ## Secrets
 
-- Never read, print, search or copy files that hold secrets: `.env`, `.env.*`, `*.env`, `secrets/`, private keys (`*.pem`, `*.key`), SSH keys (`~/.ssh`) and GitHub CLI credentials (`~/.config/gh`). This includes indirect ways (`grep`, `head`, scripts, etc.).
+- Never read, print, search or copy files that hold secrets: `.env`, `.env.*`, `*.env`, `secrets/`, `credentials*`, private keys (`*.pem`, `*.key`), SSH keys (`~/.ssh`), cloud and cluster configs (`~/.aws`, `~/.kube`) and GitHub CLI credentials (`~/.config/gh`). This includes indirect ways (`grep`, `head`, scripts, etc.).
 - If a task needs a secret value, ask the user to set it; do not ask them to paste it into the chat.
 - Never put secrets in code, tests, logs, commits or PR descriptions.
-- `.claude/settings.json` blocks some of these reads, but the rule applies even where the settings do not catch it.
+- `.claude/settings.json` and `.claude/hooks/` block some of these actions, but every rule in this file applies even where they do not catch it.
+
+## Private data
+
+- Do not open private data (user documents, databases, exports, logs with user content) to look at it. Write a script that processes the data instead, and make it print only what the task needs (counts, structure, errors), never the content itself.
+
+## Dependencies
+
+- Do not install, add, upgrade or remove dependencies (packages, tools, models) unless the user explicitly asked for it.
+- Never edit installed third-party code (`node_modules/`, `.venv/`, `vendor/`, etc.) or lock files by hand. Lock files change only through the package manager.
+
+## File system
+
+- Write only inside the project directory. Do not create, change or delete files outside it.
 
 ## Git workflow
 
