@@ -12,6 +12,13 @@
 - Exception: translation (locale) files, which contain the localized strings.
 - User-facing text must not be hard-coded in another language. Once i18n is set up, load it from the translation files.
 
+## Secrets
+
+- Never read, print, search or copy files that hold secrets: `.env`, `.env.*`, `*.env`, `secrets/`, private keys (`*.pem`, `*.key`), SSH keys (`~/.ssh`) and GitHub CLI credentials (`~/.config/gh`). This includes indirect ways (`grep`, `head`, scripts, etc.).
+- If a task needs a secret value, ask the user to set it; do not ask them to paste it into the chat.
+- Never put secrets in code, tests, logs, commits or PR descriptions.
+- `.claude/settings.json` blocks some of these reads, but the rule applies even where the settings do not catch it.
+
 ## Git workflow
 
 - Never commit directly to `main` or `develop`; every change goes through a PR.
