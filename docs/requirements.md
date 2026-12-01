@@ -38,6 +38,7 @@ The tool works like a game with a dedicated server: one can play alone, let auth
 - **FR-5.** Scanned PDFs (no text layer) are not supported. Indexing detects them (for example, pages with no or almost no extractable text) and does not index them.
 - **FR-6.** After each indexing run, the user gets a list of notes: skipped scans, files that failed to parse, and other problems. For each file the user can add it to the exclusions or fix it (for example, run OCR outside the tool).
 - **FR-7.** Exclusions: files and folders (paths or patterns) listed in settings are skipped during indexing.
+- **FR-19.** PDF parser choice: a layout-aware parser (tables, multi-column text, headings) by default, and a fast parser as an option. The settings hold the default parser and overrides by path or pattern. A file the layout-aware parser fails on is indexed with the fast parser, and this is reported in the indexing notes (FR-6).
 
 ### Search and answers
 
@@ -49,16 +50,20 @@ The tool works like a game with a dedicated server: one can play alone, let auth
 
 ### Integration
 
-- **FR-13.** MCP server that exposes the knowledge base tools to local MCP clients (and to the agent itself).
+- **FR-13.** MCP server that exposes the knowledge base tools to MCP clients on the user's computer in any mode (Standalone, Host or Client), and to the agent itself. An MCP client acts as the user of that computer.
 - **FR-14.** GUI: desktop app (Tauri + TypeScript frontend) with chat, sources view, index status, indexing notes and settings.
 - **FR-15.** The GUI streams the model's reasoning and the answer as they are generated. The reasoning block can be collapsed.
 - **FR-16.** Tool calls and tool results are part of the session: they are stored with it and shown in the chat in order, collapsed by default.
+- **FR-17.** The user can stop an answer while it is being generated, including between agent steps. What was generated before the stop stays in the session, marked as stopped.
+- **FR-18.** The GUI is available in English and Russian; the user switches the language in the settings. Adding another language needs only a new translation file.
 
 ### Future (not in MVP)
 
 - **FR-F1.** Add a note to a new or existing Markdown file from the chat. This makes the agent able to write, so it needs a confirmation step.
 - **FR-F2.** Substitute documents: in settings, map a scanned PDF to a Markdown file with its text. The Markdown file is indexed, and answers cite the original PDF.
 - **FR-F3.** DOCX support.
+- **FR-F4.** Plain text files (not Markdown) in legacy encodings (for example Windows-1251), with automatic encoding detection.
+- **FR-F5.** Exclusive indexing mode: chat and search are turned off, the LLM is unloaded, and indexing uses the GPU (layout analysis, embeddings). Meant for long runs, for example overnight.
 
 ## 3. Quality attributes
 
@@ -70,7 +75,7 @@ QA-3 to QA-6 are initial targets. They may be revised after the spike and the fi
 | QA-2 | Collection size | Up to a few thousand documents, ~30 pages on average, a few large specifications. Design point: ~100k pages, ~200–300k chunks |
 | QA-3 | Answer latency | First token within 5 s for a simple question, not counting agent steps |
 | QA-4 | Search latency (retrieval only) | < 1 s at the design-point size |
-| QA-5 | Full indexing time | Design-point collection overnight; 1,000 typical documents within 1 hour |
+| QA-5 | Full indexing time | Design-point collection overnight; 1,000 typical documents within 1 hour. Layout-aware PDF parsing on CPU is much slower (estimated 8+ hours for 1,000 documents, [ADR-0007](adr/0007-parsing-and-chunking.md)), so this target is revised after the spike |
 | QA-6 | Incremental scan without changes | < 1 min for the design-point collection on a NAS |
 | QA-7 | Answer quality | **TBD**: target values for recall@k and citation correctness on the eval set |
 | QA-8 | Privacy | Document data, embeddings and sessions never leave the hosts the user controls. The core makes no outbound internet calls with document data |
@@ -80,7 +85,7 @@ QA-3 to QA-6 are initial targets. They may be revised after the spike and the fi
 ## 4. Constraints
 
 - **C-1.** LLM runtime: local `llama-server` (llama.cpp). Not Ollama.
-- **C-2.** GUI: Tauri with a TypeScript frontend (Vue, React or Angular: **TBD**).
+- **C-2.** GUI: Tauri with a TypeScript frontend (Angular, see [ADR-0006](adr/0006-frontend.md)).
 - **C-3.** Fully offline at run time. Models are downloaded once, explicitly by the user.
 - **C-4.** Target OS: Windows 10 now. Linux is required next; macOS is desirable. Code and dependencies must not be Windows-only.
 - **C-5.** Timeline: 5 weeks for the roadmap in the README.
