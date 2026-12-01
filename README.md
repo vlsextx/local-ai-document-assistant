@@ -2,7 +2,7 @@
 
 This project belongs to the **Offline-First Research & Note Copilot** track.
 
-The local-ai-document-assistant helps with semantic search through PDF and Markdown files. It works fully offline on a local model; no data leaves your machine.
+The local-ai-document-assistant helps with semantic search through PDF and Markdown files. It works fully offline on a local model; no data leaves the machines you control.
 
 ## Why this tool
 
@@ -16,8 +16,8 @@ When you search your own PDFs and Markdown notes, you often remember the idea bu
 
 ### Why it must work fully offline
 
-- **The documents are private.** Personal notes, journals, research drafts and confidential work documents must not leave the machine. Uploading them to a third-party service is risky and often not allowed.
-- **The conversation history is private too.** Cloud assistants usually keep chat sessions on their servers, where they may be reviewed or used for training. Here, sessions are stored only on the local machine, and nobody outside can see them.
+- **The documents are private.** Personal notes, journals, research drafts and confidential work documents must not leave the machines you control. Uploading them to a third-party service is risky and often not allowed.
+- **The conversation history is private too.** Cloud assistants usually keep chat sessions on their servers, where they may be reviewed or used for training. Here, sessions are stored only on your own computer or on the host your family or group runs, and nobody outside can see them.
 
 ### Who it is for
 
@@ -54,8 +54,8 @@ A person, a family or a small project group whose members have no secrets from e
 
 ### Weeks 3–5: search and answers
 
-- [ ] Local models and embeddings (Ollama / llama.cpp).
-- [ ] Hybrid RAG: full-text search (BM25 / SQLite FTS5) + vector search + reranking.
+- [ ] Local models and embeddings (llama.cpp `llama-server`).
+- [ ] Hybrid RAG: full-text search (BM25) + vector search + reranking.
 - [ ] MCP server that gives local clients access to the knowledge base.
 - [ ] Evals on a test set of documents.
 - [ ] Privacy and resource usage optimization.
