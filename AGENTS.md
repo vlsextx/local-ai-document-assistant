@@ -31,6 +31,7 @@
 ## File system
 
 - Write only inside the project directory. Do not create, change or delete files outside it.
+- Put temporary files in `tmp/` (git-ignored), not in the system temp directory.
 
 ## Git workflow
 
