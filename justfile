@@ -1,8 +1,11 @@
-# Feedback loop. The stack is not chosen yet, so recipes are stubs.
+# Feedback loop.
 # Contract: `just check` is the single "is everything OK" command.
-# Once a stack is chosen, change the recipe bodies, not their names.
+# Change the recipe bodies, not their names.
 
 set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
+
+# Python core (ADR-0002); commands run in its project directory
+core := "uv run --directory core"
 
 # List available recipes
 default:
@@ -13,20 +16,20 @@ check: fmt-check lint typecheck test
 
 # Format the code
 fmt:
-    @echo "fmt: stub, nothing to format yet"
+    {{core}} ruff format
 
 # Check formatting without modifying files
 fmt-check:
-    @echo "fmt-check: stub"
+    {{core}} ruff format --check
 
 # Static analysis
 lint:
-    @echo "lint: stub"
+    {{core}} ruff check
 
 # Type checking
 typecheck:
-    @echo "typecheck: stub"
+    {{core}} pyright
 
 # Run tests
 test:
-    @echo "test: stub, no tests yet"
+    {{core}} pytest

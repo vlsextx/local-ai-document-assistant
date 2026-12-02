@@ -28,7 +28,7 @@ The `justfile` recipes map to the tools as follows. Commands run through `uv run
 | `typecheck` | `uv run pyright` |
 | `test` | `uv run pytest` |
 
-The recipes are wired when the project skeleton is created.
+The Python project lives in `core/` (package and command `docassist`), so the recipes run these commands with `uv run --directory core`.
 
 ### Why
 
@@ -40,7 +40,7 @@ The recipes are wired when the project skeleton is created.
 
 ## Consequences
 
-- **uv is a prerequisite** for development and for installing from source. It is not installed on the development machine yet. The README installation section lists it first.
+- **uv is a prerequisite** for development and for installing from source. The README installation section lists it first.
 - **pyright needs Node.js.** It is installed as a dev dependency from PyPI (the `pyright` package), which downloads Node.js on first run if it is missing. Node.js is needed only for development, not to run the core. The TypeScript frontend (C-2) needs Node.js anyway, so this adds little.
 - **Python 3.14 is confirmed on Windows** (spike S1): all key dependencies install from wheels. Linux is confirmed in CI; there, PyTorch (a Docling dependency) must come from the CPU-only index, because the PyPI wheels for Linux include CUDA and are several times bigger. If a dependency is missing on Linux, the project moves to 3.13. The version is pinned in `pyproject.toml` (`requires-python`) and `.python-version`.
 - **Strict typing has a cost.** Libraries without type hints need stubs or narrow, documented `# pyright: ignore` comments at the boundary.
