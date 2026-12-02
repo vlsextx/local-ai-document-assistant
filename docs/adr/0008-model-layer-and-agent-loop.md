@@ -30,7 +30,7 @@ Requirements involved: FR-8 to FR-11, FR-15 to FR-17, FR-20, QA-1, QA-3, QA-4, Q
 
 - `llama-server` listens on `127.0.0.1` only (QA-8, QA-9). Prompt cache (`cache-ram`) 2–4 GB.
 - The LLM is a setting: another model can replace the reference one if it passes the same agent tests.
-- Who starts `llama-server` (the core or the user) is open: Q3 in the requirements.
+- **The user starts `llama-server`; the core only connects** to it at an address from the settings (default `http://127.0.0.1:9931`). On start and in the index status (FR-14) the core checks that the server is reachable and serves the configured models, and the GUI shows a clear error if not. Why: less code for the MVP, and the device settings depend on the machine anyway. Starting it from the core is FR-F6.
 
 ### Retrieval for the agent
 

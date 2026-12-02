@@ -66,6 +66,7 @@ The tool works like a game with a dedicated server: one can play alone, let auth
 - **FR-F3.** DOCX support.
 - **FR-F4.** Plain text files (not Markdown) in legacy encodings (for example Windows-1251), with automatic encoding detection.
 - **FR-F5.** Exclusive indexing mode: chat and search are turned off, the LLM is unloaded, and indexing uses the GPU (layout analysis, embeddings). Meant for long runs, for example overnight. The spike showed that this is the main way to shorten the first full indexing of a large collection (QA-5).
+- **FR-F6.** The core starts and stops `llama-server` itself, with a models preset it generates from the settings. In the MVP the user starts it and the core only connects ([ADR-0008](adr/0008-model-layer-and-agent-loop.md)).
 
 ## 3. Quality attributes
 
@@ -124,4 +125,4 @@ These follow from the requirements above and will shape the stack ADR.
 
 - ~~**Q1.** Minimum RAM (QA-1): measure in the spike.~~ Resolved: 16 GB minimum, 32 GB recommended (spike S8).
 - **Q2.** Answer quality targets (QA-7): set after the eval set exists. The experiments to run on it are listed in [ADR-0008](adr/0008-model-layer-and-agent-loop.md).
-- **Q3.** Who starts and stops `llama-server` in the product: the core (as a child process, with the model preset it generates) or the user (the core only connects). Decided with the project skeleton.
+- ~~**Q3.** Who starts and stops `llama-server` in the product: the core (as a child process, with the model preset it generates) or the user (the core only connects). Decided with the project skeleton.~~ Resolved: the user starts it, the core connects ([ADR-0008](adr/0008-model-layer-and-agent-loop.md)); starting it from the core is FR-F6.
