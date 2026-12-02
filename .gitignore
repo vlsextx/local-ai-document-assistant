@@ -271,3 +271,6 @@ id_ed25519*
 !.env.sample
 !.env.template
 !*.pub
+
+# Scratch directory for agents and local experiments (writes outside the project are blocked)
+/tmp/

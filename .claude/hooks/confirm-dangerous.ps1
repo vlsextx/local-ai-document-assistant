@@ -13,6 +13,7 @@ $rules = [ordered]@{
     'recursive delete (Remove-Item -Recurse)' = "\b(Remove-Item|ri|rmdir|rd|del|erase)\b$seg\s-Recurse\b"
     'DROP (TABLE / DATABASE / ...)' = '\bdrop(db)?\b'
     'git force push' = "\bgit\b$seg\bpush\b$seg(\s--force|\s-[a-z]*f[a-z]*\b|\s\+\S)"
+    'dependency change (install / add / upgrade / remove)' = "\b(npm|pnpm|yarn|bun|pip|pip3|pipx|uv|poetry|conda|cargo|go|winget|choco|scoop|brew|apt|apt-get)\b$seg\s(install|i|add|ci|get|sync|update|upgrade|remove|uninstall)\b"
 }
 
 foreach ($name in $rules.Keys) {
