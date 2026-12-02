@@ -12,7 +12,7 @@ No check changes the architecture in the ADRs. The model layer, the storage and 
 | S2 | LLM tool calling and answers | ✅ | 427/427 valid tool calls; with the core's agent rules (v2) the user judged 58/60 answers correct and complete, 0 wrong (2 add advice not in the sources); first visible token 0.1–0.7 s; ~51 tokens/s |
 | S3 | Embeddings and reranker | ✅ with the reranker on the GPU | Embeddings on CPU 13 chunks/s; reranking 20 candidates 0.6 s on GPU (3.5 s on CPU); cross-lingual top-1 10/10 both ways |
 | S4 | LanceDB at 300k chunks | ✅ | Hybrid search 4–5 ms with IVF_HNSW_SQ, ~0.75 s without an ANN index; stemming finds word forms 8/8 |
-| S5 | Docling vs pypdfium2 | ✅ Docling clearly better; user's comparison pending | Tables rebuilt, no lost characters; 1.9 s/page on average (0.7–6 s); ~2 GB per worker; offline |
+| S5 | Docling vs pypdfium2 | ✅ | User: Docling better on 9/9 documents, worse on none; tables rebuilt, headings found, no lost characters; 1.9 s/page on average (0.7–6 s); ~2 GB per worker; offline |
 | S6 | Scan and header/footer rules | ✅ | One rule classifies all labelled files, including a mixed file |
 | S7 | Characters per token | ✅ use real token counts | ~4 characters per token for prose (EN and RU), down to 1.7 for technical tables |
 | S8 | Memory next to the chat | ✅ | Minimum 16 GB RAM, 32 GB recommended; indexing slows the chat and embeddings (shared CPU) |
@@ -30,7 +30,6 @@ No check changes the architecture in the ADRs. The model layer, the storage and 
 
 ### Open
 
-- The user's comparison of the S5 parser outputs.
 - The eval set (QA-7): recall on real documents, the number of reranked candidates, prompt tuning, reasoning language.
 
 ## S1. Python 3.14 environment
@@ -320,7 +319,7 @@ Stemming: 8 of 8 queries with other word forms found their passage at rank 1 (`�
 ## S5. PDF parsing: Docling and pypdfium2
 
 - **Date:** 2026-12-02
-- **Result:** **Docling's quality is clearly better on tables and text; it works offline; model licenses are permissive. It is slow on pages with tables and pictures, so QA-5 must change.** The user's own comparison of the outputs is still open.
+- **Result:** **Docling's quality is clearly better on tables and text; it works offline; model licenses are permissive. It is slow on pages with tables and pictures, so QA-5 must change.** The user's comparison confirms it: Docling is better on 9 of 9 documents.
 - **Models:** Docling layout model Heron (Apache-2.0) and TableFormer (CDLA-Permissive-2.0), downloaded once with `docling-tools models download` into `tmp/models/docling/` (~670 MB, including an ONNX copy of the layout model).
 - **Documents** (`tmp/spike-docs/`, not committed): BERT paper (arXiv 1810.04805), IRS Form 1040 instructions, NIST SP 800-63B-4, Raspberry Pi RP2040 datasheet, UN report A/79/1 in English and Russian, Bank of Russia banking sector review (2024 Q4), Bosch and Electrolux washing machine manuals in Russian. Rosstat could not be downloaded (its TLS certificate is issued by the Russian national CA, which the system does not trust; TLS checks were not turned off), and a Bank of Russia report returned HTTP 403; the UN report and the banking sector review replace them.
 - **Method:** [`spike/s5_parse.py`](../spike/s5_parse.py): the first 20 pages of each document (176 pages in total), each parser in its own worker process; Docling with OCR off, table structure on, models from the local directory, `HF_HUB_OFFLINE=1`, and every socket connection in the worker blocked and counted. Outputs side by side in `tmp/s5/` (`<file>.docling.md`, `<file>.pypdfium2.md`).
@@ -341,7 +340,7 @@ Stemming: 8 of 8 queries with other word forms found their passage at rank 1 (`�
 - **Docling per worker process:** model loading 8.3–8.8 s once, peak memory 1.9–2.2 GB. **pypdfium2:** ~35 MB.
 - **Network:** 0 connection attempts in all 18 worker runs.
 
-### Quality (agent's reading of the public outputs; the user's review is pending)
+### Quality (agent's reading of the public outputs)
 
 - **Tables:** Docling rebuilds them correctly as Markdown tables, for example the BERT GLUE table (header with training set sizes, all rows and columns) and the settings table of the Bosch manual (row "1:30 1 - 24 / Продолжительность программы / после выбора программы…"). pypdfium2 gives the cell text line by line without structure, so rows and columns lose their link, and the table caption runs into the body text that follows.
 - **Lost characters in pypdfium2:** in PDFs whose fonts have no Unicode mapping for ligatures, pypdfium2 returns a control character (`\x1f`) instead of "fi"/"fl": "file" becomes "\x1fle". Control characters in the pypdfium2 output: BERT 332, IRS 267, Russian UN report 298, Bosch 34, others 1–2; Docling: 0. Such words cannot be found by full-text search.
@@ -357,14 +356,34 @@ Stemming: 8 of 8 queries with other word forms found their passage at rank 1 (`�
 - **QA-5 estimate (one worker, CPU):** 1,000 typical documents of ~30 pages (30k pages) at 1.9 s/page take ~16 hours; the design point (100k pages) ~2 days. Parallel workers (S8) and the GPU in an exclusive indexing run (FR-F5) shorten this; the full indexing is a one-time cost, later runs parse only changes.
 - **Licenses:** both model licenses (Apache-2.0, CDLA-Permissive-2.0) are compatible with MIT distribution; the models are downloaded by the user, not shipped.
 
+### User's comparison
+
+- **Date:** 2026-12-02. The user compared `tmp/s5/*.docling.md` with `tmp/s5/*.pypdfium2.md` for all 9 documents.
+- **Verdict: Docling is better on 9 of 9 documents; on none is it worse.** Pass criterion (Docling clearly better on most of the sample) met.
+
+| Document | Verdict | User's notes |
+|---|---|---|
+| BERT | Docling better | pypdfium2 leaves hyphens inside words, makes paragraphs out of pieces of sentences, loses tables |
+| IRS 1040 instructions | Docling better | |
+| NIST SP 800-63B-4 | Docling better | Both outputs contain HTML comments: page markers (pypdfium2 output of the spike) and image placeholders (Docling) |
+| RP2040 datasheet | Docling better | pypdfium2 has problems with tables |
+| UN A/79/1, English | Docling better | |
+| Bosch manual | Docling better | Docling is not perfect here either: where the PDF has icons, it merges symbol characters into the text; the same characters appear when the text is copied from the PDF |
+| Bank of Russia review | Docling better | |
+| Electrolux manual | Docling better | A well-made PDF: despite icons, copied text has no stray characters; both parsers get the text |
+| UN A/79/1, Russian | Docling better | With hyphenation, line-paragraphs and missing headings solved, pypdfium2 could handle this file |
+
+User's conclusions:
+
+- **pypdfium2's main problems besides tables and hyphenation:** every visual line ends with a line break, so unfinished sentences become separate "paragraphs", and **it does not detect headings**, so its chunks get no heading path (breadcrumbs) for citations and context.
+- **pypdfium2 fits plain text without layout:** for example a novel or a collection of stories without pictures and formatting.
+- **Text is rarely lost; coherence is.** The result depends on the text inside the PDF: if text copied from the PDF is broken, Docling cannot fix it either. Only visual methods (rendering and OCR) could, which is out of scope.
+- **Noise:** much more in pypdfium2 (line breaks, hyphens); in Docling, symbol characters from icons when the PDF carries them as text.
+
 ### Changes (S5)
 
-- ADR-0007: long-lived Docling workers; normalization also drops the table of contents and image placeholders and joins words split by hyphens inside table cells; `fast` detects and reports lost characters.
+- ADR-0007: long-lived Docling workers; normalization also drops the table of contents, image placeholders and other markup comments, joins words split by hyphens (also inside table cells), and removes symbol characters from icon fonts (for example Unicode private-use characters); `fast` detects and reports lost characters, joins lines into paragraphs, and takes headings from the PDF outline where there is one. `fast` is the right override for plain text such as fiction.
 - QA-5: replace "1,000 typical documents within 1 hour" with a target based on these numbers and S8 (worker count).
-
-### Still to do in S5
-
-- The user's comparison of `tmp/s5/*.docling.md` and `tmp/s5/*.pypdfium2.md` (pass criterion: Docling clearly better on most of the sample).
 
 ## S6. Scan, header and footer rules
 
