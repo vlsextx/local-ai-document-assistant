@@ -45,7 +45,7 @@ A person, a family or a small project group whose members have no secrets from e
 
 ### Weeks 1–2: foundation
 
-- [ ] Choose the stack and set up the project skeleton.
+- [x] Choose the stack and set up the project skeleton.
 - [ ] Deterministic parsing layer for PDF and Markdown files.
 - [ ] Chunking of parsed documents.
 - [ ] Local storage for documents, chunks and sessions.

@@ -19,6 +19,19 @@ shell := "--manifest-path app/src-tauri/Cargo.toml"
 default:
     @{{just_executable()}} --list
 
+# Install the project dependencies from the lock files
+setup:
+    uv sync --locked --directory core
+    {{npm}} ci --prefix app
+
+# Run the core on 127.0.0.1:8765
+run-core:
+    {{core}} docassist
+
+# Run the desktop app in development mode (start the core first)
+run-app:
+    {{app}} tauri dev
+
 # Run everything: format check, lint, typecheck, tests
 check: fmt-check lint typecheck test
 
