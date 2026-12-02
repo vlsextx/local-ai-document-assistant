@@ -1,0 +1,26 @@
+[project]
+name = "spike"
+version = "0.0.0"
+description = "Throwaway spike scripts (docs/spike-plan.md)"
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "sse-starlette",
+    "pydantic",
+    "cryptography",
+    "mcp",
+    "lancedb",
+    "pyarrow",
+    "PyStemmer",
+    "pypdfium2",
+    "markdown-it-py",
+    "mdit-py-plugins",
+    "docling",
+    "psutil",
+]
+
+[tool.uv]
+package = false
+# S1 passes only if everything installs from wheels.
+no-build = true
