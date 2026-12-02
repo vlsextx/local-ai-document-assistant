@@ -37,12 +37,12 @@ The MCP server (FR-13) is also served by the core.
 - Indexing progress and status (FR-14) use a separate SSE stream in the same way.
 - **Events are numbered within a session and stored as they are sent.** The stored session (FR-16) and the stream are the same sequence of events. A client that reconnects (DM-7) asks for the events after the last one it got, and the core replays them from storage.
 - **Stopping a turn** (FR-17) ends the request to `llama-server` and records a final event that marks the turn as stopped. The events sent before it stay in the session.
-- SSE comes from FastAPI if the chosen version supports it, otherwise from `sse-starlette`.
+- SSE comes from FastAPI itself (`fastapi.sse`: `EventSourceResponse`, `ServerSentEvent`; checked in the spike, S1 and S9); `sse-starlette` is not needed.
 - Alternative: WebSocket. Rejected: it needs its own message protocol, heartbeats, reconnect and resume logic, which SSE with numbered events gives almost for free. Bidirectional messaging is not needed: commands go over HTTP.
 
 ### MCP in the same process
 
-The MCP server is mounted into the same ASGI application, using the Streamable HTTP transport of the official MCP Python SDK. MCP clients reach it through a local stdio proxy ([ADR-0005](0005-authentication.md)).
+The MCP server is mounted into the same ASGI application, using the Streamable HTTP transport of the official MCP Python SDK. MCP clients reach it through a local stdio proxy ([ADR-0005](0005-authentication.md)). The SDK is at version 2.x, where `FastMCP` became `MCPServer` and other APIs changed; examples written for 1.x do not apply.
 
 ### The Tauri shell is the network client of the core
 

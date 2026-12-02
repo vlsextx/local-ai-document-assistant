@@ -30,7 +30,7 @@ No check changes the architecture in the ADRs. The model layer, the storage and 
 
 ### Open
 
-- The eval set (QA-7): recall on real documents, the number of reranked candidates, prompt tuning, reasoning language.
+- The eval set (QA-7): recall on real documents and the experiments listed in [ADR-0008](adr/0008-model-layer-and-agent-loop.md).
 
 ## S1. Python 3.14 environment
 

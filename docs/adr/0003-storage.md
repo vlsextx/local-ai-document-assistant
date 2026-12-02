@@ -75,13 +75,11 @@ Other forces:
 ## Consequences
 
 - **Consistency is the core's job.** The write order and the orphan cleanup above must be covered by tests, including a test that interrupts an indexing run.
-- **Maintenance.** `optimize()` runs after every indexing run. Fragment count and unindexed rows are visible in the index status (FR-14).
-- **ANN at small scale.** At a few thousand documents an ANN index may not be needed. LanceDB searches without one; the index is created once the table is large enough to benefit from it. The threshold is measured in the spike.
-- **Hybrid search.** The core combines the BM25 and vector results itself (for example, reciprocal rank fusion) and reranks with `llama-server` (driver 4). LanceDB's built-in rerankers are not used.
-- **To check in the spike:**
-  - wheels for `lancedb` and `pyarrow` on Python 3.14 on Windows and Linux ([ADR-0002](0002-python-tooling.md));
-  - retrieval latency at the design point (QA-4);
-  - the LanceDB full-text index with a non-stemming tokenizer on the pre-stemmed column;
-  - LanceDB needs a CPU with AVX2; a separate `lancedb-compat` package exists for older CPUs.
+- **Maintenance.** `optimize()` runs after every indexing run, with `cleanup_older_than` so that old versions are deleted (by default LanceDB keeps them for 7 days; at 300k rows the table took 3.5 GB). Fragment count and unindexed rows are visible in the index status (FR-14).
+- **Vector index: IVF_HNSW_SQ above ~40k rows.** Exact vector search grows by ~2.5 µs per row (~0.75 s at 300k rows), so below ~40k rows no ANN index is needed. Above that, the core creates an IVF_HNSW_SQ index at the end of an indexing run: in the spike it gave recall@10 0.96 with default settings and hybrid search in 4–5 ms; building it took ~100 s at 300k rows. IVF_PQ with default settings lost too much recall (0.34) at 1,024 dimensions.
+- **Hybrid search.** The core combines the BM25 and vector results itself (reciprocal rank fusion) and reranks with `llama-server` ([ADR-0008](0008-model-layer-and-agent-loop.md)). LanceDB's built-in rerankers are not used.
+- **Breadcrumbs** (document title and heading path) are a separate column with its own full-text index, not part of the chunk text ([ADR-0007](0007-parsing-and-chunking.md)).
+- **Checked in the spike** ([results](../spike-results.md), S1 and S4): `lancedb` and `pyarrow` install on Python 3.14 on Windows; full-text search on the pre-stemmed column finds other word forms in both languages; new rows are found before `optimize()`; filters by folder and date cost nothing extra. Use the current LanceDB API: `create_index(column, config=FTS(…))` and `config=IvfHnswSq(…)`, `list_tables()`; the older `create_fts_index()`, `create_index(metric=…)` and `table_names()` are deprecated.
+- **CPU requirement:** LanceDB needs a CPU with AVX2; a separate `lancedb-compat` package exists for older CPUs.
 - **Moving the data.** Changing a directory setting takes effect after the core restarts. The core does not move existing data: the index can be rebuilt, and moving `app.db` is described in the documentation.
 - **Network paths.** The directory settings must point to a local disk. The documentation states it; whether the core detects and rejects network paths is decided during implementation.

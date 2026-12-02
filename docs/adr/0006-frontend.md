@@ -39,6 +39,7 @@ Answers and tool results contain text from documents, so they are untrusted: a p
 - Markdown from the model and from documents is rendered to HTML and sanitized; it is never inserted without Angular's sanitization (no `bypassSecurityTrust*` for this content).
 - Tauri runs with a strict Content Security Policy: no inline scripts, no remote sources.
 - Tauri capabilities allow the frontend to call only the application's own IPC commands.
+- The spike (S9) ran a Tauri app with this setup: a CSP without inline scripts, only `core:default` permissions, events from the Rust side over a Tauri channel, and `fetch` from the webview to the core blocked.
 
 ### Translations
 

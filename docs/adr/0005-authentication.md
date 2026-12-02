@@ -62,7 +62,7 @@ Option 1 is chosen.
 
 ## Consequences
 
-- **Libraries.** Python: `cryptography` (Ed25519, X.509 certificate generation). Rust: an HTTP client with a custom certificate verifier for pinning, and an Ed25519 library. The exact crates are chosen during implementation.
+- **Libraries.** Python: `cryptography` (Ed25519, X.509 certificate generation). Rust: `reqwest` with `rustls` and a custom certificate verifier for pinning, and an Ed25519 library chosen during implementation. The spike (S9) built the pinned TLS client: the verifier is ~50 lines, a wrong certificate is rejected during the handshake, and the webview itself cannot reach the core.
 - **The client side of the protocol exists twice:** in Rust (GUI) and in Python (MCP proxy). Both need tests against the core; the protocol must stay small.
 - **Python on Client computers.** The GUI does not need Python, but the MCP proxy does. A Client computer that uses MCP needs the core package installed from source.
 - **Key files are secrets.** The client private key and the host private key are stored with permissions for their OS user only, never logged, and never sent anywhere. Losing the client key means pairing again; losing the host key means all clients pair again.
