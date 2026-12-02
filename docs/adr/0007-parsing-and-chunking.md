@@ -35,11 +35,17 @@
 | `fast` | **pypdfium2** | Simple text (for example books), chosen by an override; fallback for `layout` |
 
 - **Settings:** a default parser and overrides by path or pattern, in the same style as the exclusions (FR-7).
-- **Scan check first.** Before any parser runs, pypdfium2 counts the extractable characters per page, so scans (FR-5) are skipped without the expensive layout analysis. The exact rule is set in the spike.
+- **Scan check first.** Before any parser runs, pypdfium2 checks every page, so scans (FR-5) are skipped without the expensive layout analysis:
+  - a page is a **scanned page** if it has fewer than **50** characters of text **and** images cover at least **50 %** of it (the image check keeps covers and blank pages from counting as scans);
+  - a file is a **scan** if at least **50 %** of its pages are scanned pages; it is not indexed;
+  - a file with some scanned pages is indexed, and an indexing note lists those pages (FR-6);
+  - the thresholds are settings. The rule classified every labelled file in the spike, including a mixed file (S6).
 - **Fallback.** If `layout` fails or runs out of time on a file, the file is parsed with `fast`, and an indexing note says so (FR-6, FR-19). The file stays searchable.
 - **Models offline.** Docling's models are downloaded once by an explicit user action and loaded from a local directory (`artifacts_path`). The core never lets Docling download anything at run time (C-3).
 - **GPU** is not used for parsing in the MVP: the LLM needs it (driver 4). An exclusive indexing mode that uses the GPU is FR-F5.
 - **Section headings in citations:** from Docling's layout (headings) with `layout`; from the PDF outline, if the file has one, with `fast`. Without either, a citation names only the page.
+- **What `fast` needs beyond plain extraction** (spike S5): pypdfium2 ends every visual line with a line break and finds no headings, and in some PDFs it returns a control character instead of a ligature ("file" becomes "\x1fle"). So `fast` joins lines into paragraphs, takes headings from the PDF outline, and detects control characters: the file gets an indexing note "text may be damaged", and known ligature cases are repaired where it is safe. `fast` is the right override for plain text without layout, such as fiction.
+- **Docling was better on all 9 sample documents** in the user's comparison (S5); `layout` stays the default.
 
 ### Markdown
 
@@ -48,7 +54,14 @@
 
 ### Text normalization
 
-Before chunking: Unicode NFC, joining words hyphenated at line ends, collapsing whitespace, and removing repeated page headers and footers (lines that repeat on most pages; the rule is set in the spike). Stemming for full-text search is a separate step ([ADR-0003](0003-storage.md)).
+Before chunking:
+
+- Unicode NFC, collapsing whitespace.
+- Joining words hyphenated at line ends, also inside table cells ("темпера- тура").
+- Removing the table of contents (lines with dot leaders; Docling also reads it as a garbled table), markup comments such as image placeholders, and symbol characters from icon fonts (for example Unicode private-use characters), which Docling merges into the text when the PDF carries icons as text.
+- Removing repeated page headers and footers: candidates are the first and last 3 lines of each page, with digits replaced by `#`; a candidate that appears on at least half of the pages of a document with at least 4 pages is removed. Docling already drops most of them; the rule is needed for `fast` and as a safety net (S6).
+
+Stemming for full-text search is a separate step ([ADR-0003](0003-storage.md)).
 
 ### Chunking
 
@@ -57,7 +70,8 @@ Before chunking: Unicode NFC, joining words hyphenated at line ends, collapsing 
   - neighbouring chunks overlap a little (~10–15 %);
   - the agent's "read neighbouring fragments" tool (FR-11) crosses page boundaries, and its description tells the agent to use it when a fragment looks cut off.
 - **Tables** are stored as Markdown tables. A table that does not fit in one chunk is split by rows, and each part repeats the header row.
-- **Size:** target **400 tokens**, measured in characters with a conservative characters-per-token ratio, because counting real tokens would need the embedding model's tokenizer. Russian text has more tokens per character than English; the ratio is checked against the real tokenizer in the spike. Size and overlap are configuration values with no GUI in the MVP; tuning them is later work.
+- **Size:** target **400 tokens**, counted with the real bge-m3 tokenizer: the `tokenizers` library (already a Docling dependency) with the model's `tokenizer.json`, downloaded together with the model (C-3), so parsing workers do not depend on `llama-server`. A fixed characters-per-token ratio does not fit: prose is ~4 characters per token in both English and Russian, technical tables go down to 1.7 (S7). Size and overlap are configuration values with no GUI in the MVP; tuning them is later work.
+- **Breadcrumbs.** Each chunk keeps its document title and heading path (up to 3 levels below the title, length limited) in a **separate field**, not in the chunk text, so the text spans for citations (FR-10) stay exact. The breadcrumbs are prepended (`Title > Heading 1 > Heading 2`) to the text that is embedded and to the fragments shown to the agent, and indexed for full-text search as a separate field with a lower weight, so heading words do not inflate the score of every chunk of a section. They count towards the token budget of the chunk. Their effect is measured on the eval set ([ADR-0008](0008-model-layer-and-agent-loop.md)).
 
 ### Parsing profile and reindexing
 
@@ -77,16 +91,18 @@ Before chunking: Unicode NFC, joining words hyphenated at line ends, collapsing 
 
 - Each file is parsed in a worker process with limits: a time limit, a maximum file size, a maximum page count and a memory limit. A worker that hits a limit is killed; the file gets an indexing note and the run continues.
 - The time limit works the same on every OS. The memory limit is OS-specific (`resource` on Linux, Job Objects on Windows); a simple cross-platform option is to watch the worker's memory and kill it. Chosen during implementation.
-- Docling workers need much more memory than pypdfium2 workers, so fewer of them run in parallel.
+- **Workers are long-lived:** loading the Docling models takes ~8.5 s, so one worker parses many files. A worker needs ~2 GB (memory limit ~2.5 GB); a pypdfium2 worker ~35 MB.
+- **Two workers by default** on 8 cores, each with `cores / workers` threads (a setting). More workers did not help in the spike: 2 workers parsed 25 % faster than 1, 4 were slower than 2 (S8).
+- **Indexing runs at a lower OS priority than the chat.** Indexing and the chat share the CPU: in the spike the LLM slowed from ~51 to ~30 tokens/s and embeddings from ~13 to ~2.6 chunks/s while Docling ran (S8).
 
 ## Consequences
 
-- **Dependencies:** `docling` (with PyTorch, CPU build), `pypdfium2`, `markdown-it-py` with plugins. Docling makes the install much bigger.
-- **To check in the spike:**
-  - Docling and PyTorch on Python 3.14, Windows and Linux ([ADR-0002](0002-python-tooling.md));
-  - Docling's quality on real manuals with tables and columns, compared with pypdfium2;
-  - Docling's speed and memory per worker on CPU, to revise QA-5;
-  - the licenses of the Docling model files that are actually downloaded;
-  - the scan detection rule, and the header and footer rule;
-  - the characters-per-token ratio for English and Russian.
+- **Dependencies:** `docling` (with PyTorch, CPU build), `pypdfium2`, `markdown-it-py` with plugins, `tokenizers`. Docling makes the install much bigger: the spike environment took ~1.5 GB.
+- **Checked in the spike** ([results](../spike-results.md), S1, S5–S8):
+  - Docling and PyTorch install on Python 3.14 on Windows; Linux is checked in CI, with PyTorch from the CPU-only index;
+  - Docling is better than pypdfium2 on all 9 sample documents; no network access at run time;
+  - Docling takes 1.9 s per page on average (0.7–6 s), ~2 GB per worker; QA-5 was revised;
+  - model licenses: Heron Apache-2.0, TableFormer CDLA-Permissive-2.0, both compatible with MIT;
+  - the scan rule and the header and footer rule above;
+  - characters per token: see Chunking.
 - **Determinism:** the parser and model versions are pinned (lock file, model files). Parsing tests compare the chunks of sample files with expected output.

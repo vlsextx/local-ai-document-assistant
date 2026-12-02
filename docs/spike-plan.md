@@ -1,6 +1,6 @@
 # Spike plan
 
-Status: **draft**.
+Status: **done** (results in [spike-results.md](spike-results.md)).
 
 The spike checks the riskiest assumptions in the [requirements](requirements.md) and the [ADRs](adr/) before the project skeleton is built. Each check has a question, a method, a pass criterion and a fallback. Results go into `docs/spike-results.md`, and ADRs or requirements are updated where a check fails or a number changes.
 

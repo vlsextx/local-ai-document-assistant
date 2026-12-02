@@ -52,10 +52,11 @@ The tool works like a game with a dedicated server: one can play alone, let auth
 
 - **FR-13.** MCP server that exposes the knowledge base tools to MCP clients on the user's computer in any mode (Standalone, Host or Client), and to the agent itself. An MCP client acts as the user of that computer.
 - **FR-14.** GUI: desktop app (Tauri + TypeScript frontend) with chat, sources view, index status, indexing notes and settings.
-- **FR-15.** The GUI streams the model's reasoning and the answer as they are generated. The reasoning block can be collapsed.
+- **FR-15.** The GUI streams the model's reasoning and the answer as they are generated. The reasoning block can be collapsed and shows how long the model has been reasoning. Reasoning is shown as the model produces it; it is not cut or moved.
 - **FR-16.** Tool calls and tool results are part of the session: they are stored with it and shown in the chat in order, collapsed by default.
-- **FR-17.** The user can stop an answer while it is being generated, including between agent steps. What was generated before the stop stays in the session, marked as stopped.
+- **FR-17.** The user can stop an answer while it is being generated, including between agent steps. What was generated before the stop stays in the session, marked as stopped. A model request that reaches the generation limit (a guard against endless loops) stops the same way, marked as too long.
 - **FR-18.** The GUI is available in English and Russian; the user switches the language in the settings. Adding another language needs only a new translation file.
+- **FR-20.** The user can retry the last turn (ask the same question again) and continue a stopped turn. Both stay in the session.
 
 ### Future (not in MVP)
 
@@ -63,19 +64,19 @@ The tool works like a game with a dedicated server: one can play alone, let auth
 - **FR-F2.** Substitute documents: in settings, map a scanned PDF to a Markdown file with its text. The Markdown file is indexed, and answers cite the original PDF.
 - **FR-F3.** DOCX support.
 - **FR-F4.** Plain text files (not Markdown) in legacy encodings (for example Windows-1251), with automatic encoding detection.
-- **FR-F5.** Exclusive indexing mode: chat and search are turned off, the LLM is unloaded, and indexing uses the GPU (layout analysis, embeddings). Meant for long runs, for example overnight.
+- **FR-F5.** Exclusive indexing mode: chat and search are turned off, the LLM is unloaded, and indexing uses the GPU (layout analysis, embeddings). Meant for long runs, for example overnight. The spike showed that this is the main way to shorten the first full indexing of a large collection (QA-5).
 
 ## 3. Quality attributes
 
-QA-3 to QA-6 are initial targets. They may be revised after the spike and the first measurements.
+QA-1, QA-3 and QA-5 were revised after the spike ([spike results](spike-results.md)). QA-6 is still an initial target. The **reference machine** of the measurements: 8 CPU cores, GPU with 8 GB VRAM (RTX 2070 Super), 64 GB RAM, Windows 10.
 
 | ID | Attribute | Target |
 |---|---|---|
-| QA-1 | Minimum LLM hardware | GPU with 8 GB VRAM; heavily quantized ~9B model with up to 128k context (measured: 40–45 tokens/s). RAM: 64 GB tested, minimum **TBD** (expected 16–32 GB) |
+| QA-1 | Minimum hardware | GPU with 8 GB VRAM: a heavily quantized ~9B model with 64k context shared by two parallel requests, plus the reranker; the embedding model runs on the CPU (measured: ~51 tokens/s). RAM: **16 GB minimum, 32 GB recommended** |
 | QA-2 | Collection size | Up to a few thousand documents, ~30 pages on average, a few large specifications. Design point: ~100k pages, ~200–300k chunks |
-| QA-3 | Answer latency | First token within 5 s for a simple question, not counting agent steps |
+| QA-3 | Answer latency | First visible token (reasoning or answer, FR-15) within 5 s for a simple question, not counting agent steps (measured: 0.1–0.7 s). The time to the first answer token is tracked in the evals, not as a target |
 | QA-4 | Search latency (retrieval only) | < 1 s at the design-point size |
-| QA-5 | Full indexing time | Design-point collection overnight; 1,000 typical documents within 1 hour. Layout-aware PDF parsing on CPU is much slower (estimated 8+ hours for 1,000 documents, [ADR-0007](adr/0007-parsing-and-chunking.md)), so this target is revised after the spike |
+| QA-5 | Full indexing time | On the reference machine, on CPU, while the chat is in use: **1,000 typical documents (~30k pages) within 24 hours; the design point within one week.** Measured: ~20–25 pages per minute with layout-aware parsing (1.9 s per page on average, up to 6 s on pages with many tables or pictures). Full indexing is a one-time cost; later runs process only changed files (FR-4), and the exclusive indexing mode (FR-F5) is expected to be much faster |
 | QA-6 | Incremental scan without changes | < 1 min for the design-point collection on a NAS |
 | QA-7 | Answer quality | **TBD**: target values for recall@k and citation correctness on the eval set |
 | QA-8 | Privacy | Document data, embeddings and sessions never leave the hosts the user controls. The core makes no outbound internet calls with document data |
@@ -107,18 +108,19 @@ These follow from the requirements above and will shape the stack ADR.
 1. **Core as a headless service, GUI as a client.** DM-1 and Client mode mean the GUI must talk to the core over a network API even on the same machine. Tauri is then a thin client, and the core is a separate daemon. The core could be the Tauri Rust process, but then it would stop with the GUI.
 2. **Do not keep the database on the NAS.** SQLite (and most embedded databases) is unreliable over SMB/NFS because file locking there does not work properly, and concurrent access can corrupt the database. Documents can live on the NAS, while the index and sessions live on the host's local disk. If "databases on the NAS" is a real need, it means a client-server database or backups to the NAS, not a live database file on the share.
 3. **On-request scanning fits the NAS well.** File change notifications over network shares are unreliable, so FR-4 (scan by mtime/size/hash) is the right approach, not just a simplification.
-4. **The 8 GB of VRAM is shared.** The LLM, the embedding model and the reranker cannot all sit on the GPU at full context. Options: run embeddings and the reranker on CPU, unload the LLM during indexing, or reduce the context. `llama-server` can serve embeddings (`--embedding`) and reranking (`--reranking`) as separate instances, so the whole model layer can stay on llama.cpp.
+4. **The 8 GB of VRAM is shared.** The LLM, the embedding model and the reranker cannot all sit on the GPU at full context. Options: run embeddings and the reranker on CPU, unload the LLM during indexing, or reduce the context. `llama-server` can serve embeddings (`--embedding`) and reranking (`--reranking`) as separate instances, so the whole model layer can stay on llama.cpp. *Resolved in the spike:* LLM at 64k context and the reranker on the GPU, embeddings on the CPU, all in one `llama-server` ([ADR-0008](adr/0008-model-layer-and-agent-loop.md)).
 5. **Multilingual models.** FR-9 limits the choice to multilingual embedding and reranking models (for example bge-m3 and bge-reranker-v2-m3) that are available in GGUF. Full-text search also needs stemming or tokenization for Russian, not only English.
 6. **Scale is small enough for embedded storage.** 200–300k vectors of 1024 dimensions take about 1 GB in float32, so an embedded vector store (sqlite-vec, LanceDB) is enough. A separate vector database server is not needed.
-7. **The agent needs a model with reliable tool calling** at the chosen quantization. This must be checked in the spike, together with multilingual answer quality.
+7. **The agent needs a model with reliable tool calling** at the chosen quantization. This must be checked in the spike, together with multilingual answer quality. *Checked:* 427 of 427 valid tool calls; 58 of 60 answers judged correct and complete by the user, none wrong.
 8. **README wording.** "No data leaves your machine" becomes "no data leaves the machines you control" once Host mode exists.
 9. **Every request has a user identity.** Private sessions (FR-12) mean the core must know who sends each request, including local GUI and MCP clients. The local owner is a user too, not a special case without identity.
 10. **Key-based authentication.** Pairing (DM-5) works like SSH `authorized_keys`: the host stores client public keys and revokes them by deleting the entry. A natural fit is mutual TLS with self-signed certificates, or a key-signed token over TLS. Either way the host also needs its own key, so clients can check that they connect to the right host.
 11. **Cross-platform from day one.** C-4 rules out Windows-only libraries and paths, and means `llama-server` builds per OS (CUDA on Windows and Linux, Metal on macOS). CI should build and test on Windows and Linux at least.
-12. **Scan detection must be cheap and deterministic.** FR-5 needs a rule such as "less than N characters of text per page on most pages". It has to be checked on real documents in the spike.
+12. **Scan detection must be cheap and deterministic.** FR-5 needs a rule such as "less than N characters of text per page on most pages". It has to be checked on real documents in the spike. *Checked:* fewer than 50 characters and images over at least half of the page ([ADR-0007](adr/0007-parsing-and-chunking.md)).
 13. **The core API is an event stream, not request/response.** FR-15 and FR-16 mean the core sends typed events to the GUI (reasoning delta, answer delta, tool call, tool result, done or error), over SSE or WebSocket, also across the LAN. The same events are what the session stores. `llama-server` can return reasoning separately from the answer (`reasoning_content`), so the core does not have to parse it out of the text.
 
 ## 7. Open questions
 
-- **Q1.** Minimum RAM (QA-1): measure in the spike.
-- **Q2.** Answer quality targets (QA-7): set after the eval set exists.
+- ~~**Q1.** Minimum RAM (QA-1): measure in the spike.~~ Resolved: 16 GB minimum, 32 GB recommended (spike S8).
+- **Q2.** Answer quality targets (QA-7): set after the eval set exists. The experiments to run on it are listed in [ADR-0008](adr/0008-model-layer-and-agent-loop.md).
+- **Q3.** Who starts and stops `llama-server` in the product: the core (as a child process, with the model preset it generates) or the user (the core only connects). Decided with the project skeleton.
