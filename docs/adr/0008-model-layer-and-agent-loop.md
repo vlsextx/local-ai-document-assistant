@@ -48,6 +48,7 @@ Requirements involved: FR-8 to FR-11, FR-15 to FR-17, FR-20, QA-1, QA-3, QA-4, Q
 
 ### Reasoning and long generations
 
+- **The reasoning language is not set by the core.** The model reasons in whatever language it chooses; reasoning is shown as is (FR-15).
 - **No reasoning budget.** Reasoning is streamed and shown as it is (FR-15); the GUI shows how long the model has been reasoning. The core never moves text between the reasoning and the answer.
 - **Generation limit per request** (`max_tokens`, around 4–8k) as a guard against endless loops, not against long reasoning. A request that reaches it ends the turn with a visible "too long" event (FR-17).
 - **Stop, retry and continue** are always available (FR-17, FR-20).
@@ -60,9 +61,8 @@ Each is measured with and without the change:
 2. Breadcrumbs (document title and heading path) in the text that is embedded and shown to the agent ([ADR-0007](0007-parsing-and-chunking.md)).
 3. Citation tokens in tool results: share of answers with correct inline citations.
 4. The "answer only from the sources" rule: share of answers with unsupported additions.
-5. Reasoning in the language of the question vs in English: answer quality and reasoning length.
-6. Sampler settings against repetition (llama.cpp DRY sampler, presence penalty) and repetition detection in the stream: rate of endless loops.
-7. Precise tool descriptions and a "when to stop searching" criterion: number of agent steps and reasoning length.
+5. Sampler settings against repetition (llama.cpp DRY sampler, presence penalty) and repetition detection in the stream: rate of endless loops.
+6. Precise tool descriptions and a "when to stop searching" criterion: number of agent steps and reasoning length.
 
 ## Consequences
 

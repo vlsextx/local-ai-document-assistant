@@ -57,6 +57,7 @@ The tool works like a game with a dedicated server: one can play alone, let auth
 - **FR-17.** The user can stop an answer while it is being generated, including between agent steps. What was generated before the stop stays in the session, marked as stopped. A model request that reaches the generation limit (a guard against endless loops) stops the same way, marked as too long.
 - **FR-18.** The GUI is available in English and Russian; the user switches the language in the settings. Adding another language needs only a new translation file.
 - **FR-20.** The user can retry the last turn (ask the same question again) and continue a stopped turn. Both stay in the session.
+- **FR-21.** A follow-up question in a session can refer to earlier turns (for example "translate the answer", "make it shorter", "search more about X"). The agent may answer it from the session without a new search. Long sessions are supported but not recommended: when the session no longer fits the context budget, the core drops the oldest tool results first and tells the user; the GUI suggests starting a new session.
 
 ### Future (not in MVP)
 
