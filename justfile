@@ -7,6 +7,14 @@ set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 # Python core (ADR-0002); commands run in its project directory
 core := "uv run --directory core"
 
+# Angular frontend (ADR-0006); npm scripts in app/package.json.
+# npm.cmd on Windows: PowerShell's execution policy may block npm.ps1.
+npm := if os_family() == "windows" { "npm.cmd" } else { "npm" }
+app := npm + " --prefix app run"
+
+# Tauri shell (Rust)
+shell := "--manifest-path app/src-tauri/Cargo.toml"
+
 # List available recipes
 default:
     @{{just_executable()}} --list
@@ -17,19 +25,28 @@ check: fmt-check lint typecheck test
 # Format the code
 fmt:
     {{core}} ruff format
+    {{app}} fmt
+    cargo fmt {{shell}}
 
 # Check formatting without modifying files
 fmt-check:
     {{core}} ruff format --check
+    {{app}} fmt:check
+    cargo fmt {{shell}} --check
 
 # Static analysis
 lint:
     {{core}} ruff check
+    {{app}} lint
+    cargo clippy {{shell}} --all-targets -- -D warnings
 
 # Type checking
 typecheck:
     {{core}} pyright
+    {{app}} typecheck
 
 # Run tests
 test:
     {{core}} pytest
+    {{app}} test
+    cargo test {{shell}}
