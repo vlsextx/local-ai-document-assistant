@@ -1,0 +1,7 @@
+{
+  "core": {
+    "checking": "Core: checking…",
+    "ok": "Core: available",
+    "unreachable": "Core: unreachable"
+  }
+}

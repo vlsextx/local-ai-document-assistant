@@ -37,7 +37,7 @@
 Answers and tool results contain text from documents, so they are untrusted: a prompt injection in a document can make the model output HTML or script. In a Tauri webview, script has access to IPC, so XSS is more dangerous than in a browser.
 
 - Markdown from the model and from documents is rendered to HTML and sanitized; it is never inserted without Angular's sanitization (no `bypassSecurityTrust*` for this content).
-- Tauri runs with a strict Content Security Policy: no inline scripts, no remote sources.
+- Tauri runs with a strict Content Security Policy: no inline scripts, no remote sources. Inline styles are allowed (`style-src 'unsafe-inline'`), because Angular adds component styles at run time; Tauri is told not to add nonces to `style-src`, since a nonce would turn `'unsafe-inline'` off.
 - Tauri capabilities allow the frontend to call only the application's own IPC commands.
 - The spike (S9) ran a Tauri app with this setup: a CSP without inline scripts, only `core:default` permissions, events from the Rust side over a Tauri channel, and `fetch` from the webview to the core blocked.
 
@@ -49,7 +49,8 @@ Answers and tool results contain text from documents, so they are untrusted: a p
 
 ### Tooling and `just check`
 
-- The `justfile` recipes run the checks for both the core and the frontend (`fmt`, `fmt-check`, `lint`, `typecheck`, `test`). They are wired when the project skeleton is created.
+- The `justfile` recipes run the checks for the core, the frontend and the Tauri shell (`fmt`, `fmt-check`, `lint`, `typecheck`, `test`). The frontend lives in `app/` and the shell in `app/src-tauri/`; the frontend checks are npm scripts in `app/package.json`, the shell checks are `cargo fmt`, `cargo clippy -D warnings` and `cargo test`.
+- Vitest on Windows fails with "failed to find the runner" when it is started from a path with a lower-case drive letter (`d:\...`). `just` normalizes the path, so `just test` works; when running `ng test` directly, open the terminal at `D:\...`.
 - Node.js is needed for development; it is already needed for pyright ([ADR-0002](0002-python-tooling.md)).
 
 ### Types
