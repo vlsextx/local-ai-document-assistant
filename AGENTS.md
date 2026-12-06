@@ -4,6 +4,7 @@
 
 - Project commands live in the `justfile` (`just --list`).
 - After making changes, run `just check`. A task is not done until it passes. It checks the core (ruff, pyright strict, pytest), the frontend (prettier, eslint, tsc, Vitest) and the Tauri shell (cargo fmt, clippy, cargo test).
+- CI (`.github/workflows/ci.yml`) runs `just setup` and `just check` on Windows and Linux for every PR into `develop` and `main`.
 - When adding tools (linter, tests, etc.), wire them into the matching recipe without renaming it.
 
 ## Environment
