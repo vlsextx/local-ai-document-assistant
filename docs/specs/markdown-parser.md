@@ -70,7 +70,7 @@ def parse_markdown(data: bytes) -> ParsedDocument: ...
   - `quote`: a top-level block quote with everything nested in it.
   - Raw HTML blocks are skipped: they are markup, not text (ADR-0007 removes markup comments too).
 - **Heading path:** the inline text of the enclosing headings, outermost first. A heading closes every open heading of the same or a deeper level. Skipped levels are allowed (`# A` then `### C` gives `("A", "C")`). A heading block's own path ends with its own text. Blocks before the first heading have an empty path.
-- **Title:** the text of the first level-1 heading, or `None` if there is none. The caller falls back to the file name.
+- **Title:** the text of the level-1 heading if it is the first block of the document (front matter does not count) and the only level-1 heading; otherwise `None`, and the caller falls back to the file name. A document with several level-1 headings uses them as chapters, not as a title (the markdownlint conventions MD025 and MD041).
 - **Front matter:** a YAML block delimited by `---` at the very start of the file produces no block. Its content, without the delimiter lines, is returned as `front_matter` unparsed (no YAML dependency); an empty front matter gives `""`.
 - **Empty input** (empty or whitespace only) is valid: no blocks, no title, no front matter.
 - **Deterministic:** the same bytes always give an equal `ParsedDocument`. No dependence on time, environment, locale or randomness.
@@ -95,13 +95,14 @@ def parse_markdown(data: bytes) -> ParsedDocument: ...
 
 | Case | Kind | Expected |
 |---|---|---|
-| Document with headings, paragraph, list, code, table, quote | normal | Blocks of the right kinds, texts, paths and line ranges in source order; title from the first `#` |
-| Skipped heading levels, a second `#` heading | normal | Paths follow the rule above; title stays the first `#` |
-| Content before the first heading | boundary | Empty heading path |
+| Document with headings, paragraph, list, code, table, quote | normal | Blocks of the right kinds, texts, paths and line ranges in source order; title from the `#` |
+| Skipped heading levels, a second `#` heading | normal | Paths follow the rule above |
+| Content before the first heading | boundary | Empty heading path; the heading and the blocks after it get their path |
+| Title: single `#` first; after front matter | normal | Title is that heading |
+| Title: no `#`; `#` after other content; several `#` | boundary | Title `None` |
 | Empty and whitespace-only input | boundary | No blocks, title `None` |
 | Front matter only, and front matter before content | boundary | No block for it; its raw text in `front_matter`; line numbers of the content count the front matter lines |
 | No front matter | boundary | `front_matter` is `None` |
 | BOM; CRLF line endings | boundary | Same result as plain UTF-8 with `\n` |
-| No level-1 heading | boundary | Title `None` |
 | Bytes that are not valid UTF-8 (for example cp1251 text) | invalid | `UnsupportedEncodingError` |
 | Same input parsed twice | determinism | Equal results |
