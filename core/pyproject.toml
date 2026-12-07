@@ -5,6 +5,8 @@ description = "Core service of the local AI document assistant"
 requires-python = ">=3.14"
 dependencies = [
     "fastapi>=0.165.0",
+    "markdown-it-py>=4.3.0",
+    "mdit-py-plugins>=0.7.0",
     "uvicorn>=0.55.0",
 ]
 
