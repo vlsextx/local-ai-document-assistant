@@ -82,7 +82,6 @@ def test_heading_closes_same_and_deeper_levels_and_allows_skipped_levels() -> No
         (BlockKind.HEADING, ("D",)),
         (BlockKind.PARAGRAPH, ("D",)),
     ]
-    assert document.title == "A"
 
 
 def test_setext_heading_is_a_heading_block() -> None:
@@ -101,7 +100,11 @@ def test_heading_path_uses_inline_text_of_the_heading() -> None:
 def test_content_before_the_first_heading_has_an_empty_path() -> None:
     document = parse("Preface", "", "# A", "body")
 
-    assert paths(document)[0] == (BlockKind.PARAGRAPH, ())
+    assert paths(document) == [
+        (BlockKind.PARAGRAPH, ()),
+        (BlockKind.HEADING, ("A",)),
+        (BlockKind.PARAGRAPH, ("A",)),
+    ]
 
 
 def test_loose_list_items_do_not_include_blank_lines() -> None:
@@ -118,8 +121,21 @@ def test_empty_input_gives_an_empty_document(data: bytes) -> None:
     assert parse_markdown(data) == EMPTY
 
 
-def test_without_a_level_1_heading_the_title_is_none() -> None:
-    assert parse("## Only", "text").title is None
+@pytest.mark.parametrize(
+    ("lines", "title"),
+    [
+        (("# T", "text", "## Sub"), "T"),
+        (("---", "a: 1", "---", "", "# T"), "T"),
+        (("## Only", "text"), None),
+        (("Preface", "", "# T"), None),
+        (("# One", "", "# Two"), None),
+    ],
+    ids=["single-leading", "after-front-matter", "no-level-1", "not-first", "several"],
+)
+def test_title_is_a_single_leading_level_1_heading(
+    lines: tuple[str, ...], title: str | None
+) -> None:
+    assert parse(*lines).title == title
 
 
 def test_front_matter_only() -> None:
