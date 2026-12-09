@@ -39,6 +39,11 @@ jobs:
           enable-cache: true
           cache-dependency-glob: core/uv.lock
 
+      # On Windows the runner's npm config and `npm ci` under PowerShell disagree on the cache directory.
+      - name: Use one npm cache directory
+        shell: bash
+        run: echo "npm_config_cache=$RUNNER_TEMP/npm-cache" >> "$GITHUB_ENV"
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
