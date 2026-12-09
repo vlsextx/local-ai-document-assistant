@@ -70,7 +70,7 @@ def parse_markdown(data: bytes) -> ParsedDocument: ...
   - `quote`: a top-level block quote with everything nested in it.
   - Raw HTML blocks are skipped: they are markup, not text (ADR-0007 removes markup comments too).
 - **Heading path:** the inline text of the enclosing headings, outermost first. A heading closes every open heading of the same or a deeper level. Skipped levels are allowed (`# A` then `### C` gives `("A", "C")`). A heading block's own path ends with its own text. Blocks before the first heading have an empty path.
-  - An empty heading (`#`, `## ##`; the inline text is empty after CommonMark trimming) still closes the open headings of the same or a deeper level and is still a `heading` block, since its lines are in the file, but it adds nothing to the path: no path element is ever empty. A heading made only of invisible characters (for example `​`) is not empty; invisible characters are for text normalization.
+  - An empty heading (`#`, `## ##`; the inline text is empty after CommonMark trimming) still closes the open headings of the same or a deeper level and is still a `heading` block, since its lines are in the file, but it adds nothing to the path: no path element is ever empty. A heading made only of invisible characters (for example `\u200B`) is not empty; invisible characters are for text normalization.
 - **Title:** the text of the level-1 heading if it is the first block of the document (front matter does not count) and the only level-1 heading; otherwise `None`, and the caller falls back to the file name. An empty level-1 heading counts as a level-1 heading but never gives a title, so the title is `None` or a non-empty string. A document with several level-1 headings uses them as chapters, not as a title (the markdownlint conventions MD025 and MD041).
 - **Front matter:** a YAML block delimited by `---` at the very start of the file produces no block. Its content, without the delimiter lines, is returned as `front_matter` unparsed (no YAML dependency); an empty front matter gives `""`.
 - **Empty input** (empty or whitespace only) is valid: no blocks, no title, no front matter.
@@ -117,10 +117,8 @@ Checked with Hypothesis on generated documents: lines of headings (including emp
 
 | Property | Statement |
 |---|---|
-| Citation roundtrip | For every block, `text` equals the source lines `line_start..line_end` of the file, joined with `
-`; `1 <= line_start <= line_end <= ` the number of lines; blocks are in source order and do not overlap; the first and the last line of a block are not blank |
-| Encoding invariance | A BOM and CRLF or CR line endings give the same result as plain UTF-8 with `
-` |
+| Citation roundtrip | For every block, `text` equals the source lines `line_start..line_end` of the file, joined with `\n`; `1 <= line_start <= line_end <= ` the number of lines; blocks are in source order and do not overlap; the first and the last line of a block are not blank |
+| Encoding invariance | A BOM and CRLF or CR line endings give the same result as plain UTF-8 with `\n` |
 | Title and path | `title` is `None` or a non-empty string equal to the first element of the first block's path; no path element is empty; a path has at most six elements, one per heading level |
 | Robustness | Any valid UTF-8 input parses without an exception; any bytes either parse or raise `UnsupportedEncodingError` |
 
