@@ -121,7 +121,7 @@ Checked with Hypothesis on generated documents: lines of headings (including emp
 `; `1 <= line_start <= line_end <= ` the number of lines; blocks are in source order and do not overlap; the first and the last line of a block are not blank |
 | Encoding invariance | A BOM and CRLF or CR line endings give the same result as plain UTF-8 with `
 ` |
-| Title and path | `title` is `None` or a non-empty string equal to the first element of the first block's path; no path element is empty; a non-empty heading's path ends with its own text |
+| Title and path | `title` is `None` or a non-empty string equal to the first element of the first block's path; no path element is empty; a path has at most six elements, one per heading level |
 | Robustness | Any valid UTF-8 input parses without an exception; any bytes either parse or raise `UnsupportedEncodingError` |
 
 `just check` runs them with the `check` profile: derandomized (the same examples on every run) and 200 examples per property. The `explore` profile (`uv run pytest --hypothesis-profile explore`) uses random examples and 2,000 per property, to search for new counterexamples locally.
