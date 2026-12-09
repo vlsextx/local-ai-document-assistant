@@ -1,0 +1,108 @@
+# Spec: Markdown parser
+
+Part of the deterministic parsing layer ([ADR-0007](../adr/0007-parsing-and-chunking.md), FR-1, FR-10). It turns the bytes of a Markdown file into a list of blocks with their heading path and source line range, so the chunker can split by structure and every citation can name the heading path and the lines.
+
+## Scope
+
+In scope:
+
+- Decoding: UTF-8 with or without BOM; CRLF and CR line endings.
+- Block structure: headings, paragraphs, top-level list items, code blocks, tables, block quotes.
+- Heading path and document title.
+- YAML front matter is recognized, not indexed as body text, and returned as raw text.
+
+Out of scope (other modules, later):
+
+- Interpreting front matter (YAML parsing, metadata fields): a separate module, planned as a future requirement.
+
+- Reading files, size and time limits, worker processes (QA-9): the caller passes bytes, the parsing worker enforces the limits.
+- Text normalization (NFC, whitespace, hyphenation) and chunking: separate steps of ADR-0007.
+- Legacy encodings (FR-F4), PDF.
+
+## Contract
+
+Module `docassist.parsing`. The types are shared with the future PDF parsers.
+
+```python
+class BlockKind(StrEnum):
+    HEADING = "heading"
+    PARAGRAPH = "paragraph"
+    LIST_ITEM = "list_item"
+    CODE = "code"
+    TABLE = "table"
+    QUOTE = "quote"
+
+
+@dataclass(frozen=True)
+class Block:
+    kind: BlockKind
+    text: str                       # exact source text of the block, lines joined with "\n"
+    heading_path: tuple[str, ...]   # texts of the enclosing headings, outermost first
+    line_start: int                 # 1-based, inclusive
+    line_end: int                   # 1-based, inclusive
+
+
+@dataclass(frozen=True)
+class ParsedDocument:
+    title: str | None
+    blocks: tuple[Block, ...]       # in source order
+    front_matter: str | None        # raw front matter text, None if the file has none
+
+
+class ParseError(Exception): ...
+class UnsupportedEncodingError(ParseError): ...
+
+
+def parse_markdown(data: bytes) -> ParsedDocument: ...
+```
+
+### Rules
+
+- **Input:** the raw bytes of the file.
+- **Encoding:** UTF-8, an optional BOM is removed. Bytes that are not valid UTF-8 raise `UnsupportedEncodingError`; the indexer turns it into an indexing note (FR-6). Line endings are normalized to `\n` before parsing.
+- **Line numbers** refer to the original file (front matter and BOM included), 1-based. A block's range covers its source lines without leading or trailing blank lines. `text` is exactly those lines, so a citation span can be checked against the file.
+- **Block kinds:**
+  - `heading`: ATX (`#`) and setext (`===`) headings;
+  - `paragraph`;
+  - `list_item`: each top-level list item with everything nested in it (one block per item, so a long list can be split);
+  - `code`: fenced and indented code;
+  - `table`: GFM tables, kept as Markdown (ADR-0007);
+  - `quote`: a top-level block quote with everything nested in it.
+  - Raw HTML blocks are skipped: they are markup, not text (ADR-0007 removes markup comments too).
+- **Heading path:** the inline text of the enclosing headings, outermost first. A heading closes every open heading of the same or a deeper level. Skipped levels are allowed (`# A` then `### C` gives `("A", "C")`). A heading block's own path ends with its own text. Blocks before the first heading have an empty path.
+- **Title:** the text of the level-1 heading if it is the first block of the document (front matter does not count) and the only level-1 heading; otherwise `None`, and the caller falls back to the file name. A document with several level-1 headings uses them as chapters, not as a title (the markdownlint conventions MD025 and MD041).
+- **Front matter:** a YAML block delimited by `---` at the very start of the file produces no block. Its content, without the delimiter lines, is returned as `front_matter` unparsed (no YAML dependency); an empty front matter gives `""`.
+- **Empty input** (empty or whitespace only) is valid: no blocks, no title, no front matter.
+- **Deterministic:** the same bytes always give an equal `ParsedDocument`. No dependence on time, environment, locale or randomness.
+
+## Constraints
+
+- **Dependencies:** standard library, `markdown-it-py` (CommonMark, with the `table` rule enabled) and `mdit-py-plugins` (front matter). Both MIT, chosen in ADR-0007. No other new dependencies; in particular no YAML parser and no `linkify-it-py`.
+- `docassist.parsing` does not import the web layer (`fastapi`, `pydantic`, `uvicorn`) and does no I/O: no file system, no network, no logging of document content.
+- Documents are untrusted input: nothing from them is executed or rendered; HTML is never produced.
+- Immutable results: frozen dataclasses and tuples.
+- Pyright strict and ruff pass without suppressions in the new code.
+
+## Implementation steps
+
+1. Contract: types and errors in `docassist/parsing/document.py`, `parse_markdown` stub.
+2. Failing tests in `core/tests/unit/test_markdown_parser.py` (red).
+3. Decoding: BOM, invalid UTF-8, line endings.
+4. Blocks with line ranges from the `markdown-it-py` token stream; front matter returned raw; HTML skipped.
+5. Heading path and title.
+
+## Tests
+
+| Case | Kind | Expected |
+|---|---|---|
+| Document with headings, paragraph, list, code, table, quote | normal | Blocks of the right kinds, texts, paths and line ranges in source order; title from the `#` |
+| Skipped heading levels, a second `#` heading | normal | Paths follow the rule above |
+| Content before the first heading | boundary | Empty heading path; the heading and the blocks after it get their path |
+| Title: single `#` first; after front matter | normal | Title is that heading |
+| Title: no `#`; `#` after other content; several `#` | boundary | Title `None` |
+| Empty and whitespace-only input | boundary | No blocks, title `None` |
+| Front matter only, and front matter before content | boundary | No block for it; its raw text in `front_matter`; line numbers of the content count the front matter lines |
+| No front matter | boundary | `front_matter` is `None` |
+| BOM; CRLF line endings | boundary | Same result as plain UTF-8 with `\n` |
+| Bytes that are not valid UTF-8 (for example cp1251 text) | invalid | `UnsupportedEncodingError` |
+| Same input parsed twice | determinism | Equal results |
