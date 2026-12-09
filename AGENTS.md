@@ -53,6 +53,7 @@ These follow from the requirements ([docs/requirements.md](docs/requirements.md)
 - Each module is tested on a normal case, boundary cases and invalid input.
 - Do not change or delete a test to make it pass. If the requirement changed, update the spec first and say so in the PR.
 - Tests are deterministic: no internet access (only `127.0.0.1`), no `llama-server`, no real user data; files only under pytest's `tmp_path` or in checked-in fixtures. Answer quality is measured by evals, not by `just check`.
+- Invariants of a module are checked with property-based tests (Hypothesis). `just check` runs the derandomized `check` profile (`core/tests/conftest.py`); search for new counterexamples locally with `--hypothesis-profile explore`. A counterexample is pinned as an explicit unit test before it is fixed.
 
 ### Test layout
 
