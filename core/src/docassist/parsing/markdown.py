@@ -48,8 +48,10 @@ def parse_markdown(data: bytes) -> ParsedDocument:
 
         if kind is BlockKind.HEADING:
             level = int(token.tag[1:])
+            heading = tokens[index + 1].content
             open_headings = [h for h in open_headings if h[0] < level]
-            open_headings.append((level, tokens[index + 1].content))
+            if heading:
+                open_headings.append((level, heading))
             if level == 1:
                 level_1_headings += 1
                 first_block_is_level_1 = first_block_is_level_1 or not blocks
@@ -65,7 +67,8 @@ def parse_markdown(data: bytes) -> ParsedDocument:
             )
         )
 
-    title = blocks[0].heading_path[0] if first_block_is_level_1 and level_1_headings == 1 else None
+    leading = blocks[0].heading_path if first_block_is_level_1 and level_1_headings == 1 else ()
+    title = leading[0] if leading else None
     return ParsedDocument(title=title, blocks=tuple(blocks), front_matter=front_matter)
 
 
@@ -78,8 +81,9 @@ def _decode(data: bytes) -> str:
 
 
 def _trim_blank_lines(lines: list[str], start: int, end: int) -> tuple[int, int]:
-    while start < end and not lines[start].strip():
+    # A blank line holds only spaces and tabs (CommonMark); other Unicode whitespace is content.
+    while start < end and not lines[start].strip(" \t"):
         start += 1
-    while end > start and not lines[end - 1].strip():
+    while end > start and not lines[end - 1].strip(" \t"):
         end -= 1
     return start, end

@@ -107,6 +107,45 @@ def test_content_before_the_first_heading_has_an_empty_path() -> None:
     ]
 
 
+def test_empty_heading_closes_its_section_but_adds_nothing_to_the_path() -> None:
+    document = parse("# A", "", "## Test", "", "text 1", "", "##", "", "text 2")
+
+    assert paths(document) == [
+        (BlockKind.HEADING, ("A",)),
+        (BlockKind.HEADING, ("A", "Test")),
+        (BlockKind.PARAGRAPH, ("A", "Test")),
+        (BlockKind.HEADING, ("A",)),
+        (BlockKind.PARAGRAPH, ("A",)),
+    ]
+
+
+def test_heading_with_only_spaces_adds_nothing_to_the_path() -> None:
+    assert parse("## ").blocks == (Block(BlockKind.HEADING, "## ", (), 1, 1),)
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [("#",), ("#", "", "text"), ("# #", "", "text")],
+    ids=["alone", "before-text", "closing-sequence"],
+)
+def test_empty_leading_level_1_heading_gives_no_title(lines: tuple[str, ...]) -> None:
+    assert parse(*lines).title is None
+
+
+@pytest.mark.parametrize(
+    ("lines", "expected"),
+    [
+        (("    \u00a0",), Block(BlockKind.CODE, "    \u00a0", (), 1, 1)),
+        (("a", "\u3000"), Block(BlockKind.PARAGRAPH, "a\n\u3000", (), 1, 2)),
+    ],
+    ids=["code-no-break-space", "paragraph-ideographic-space"],
+)
+def test_unicode_whitespace_is_content_not_a_blank_line(
+    lines: tuple[str, ...], expected: Block
+) -> None:
+    assert parse(*lines).blocks == (expected,)
+
+
 def test_loose_list_items_do_not_include_blank_lines() -> None:
     document = parse("- a", "", "- b", "")
 

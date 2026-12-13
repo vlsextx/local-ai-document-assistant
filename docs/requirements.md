@@ -67,6 +67,7 @@ The tool works like a game with a dedicated server: one can play alone, let auth
 - **FR-F4.** Plain text files (not Markdown) in legacy encodings (for example Windows-1251), with automatic encoding detection.
 - **FR-F5.** Exclusive indexing mode: chat and search are turned off, the LLM is unloaded, and indexing uses the GPU (layout analysis, embeddings). Meant for long runs, for example overnight. The spike showed that this is the main way to shorten the first full indexing of a large collection (QA-5).
 - **FR-F6.** The core starts and stops `llama-server` itself, with a models preset it generates from the settings. In the MVP the user starts it and the core only connects ([ADR-0008](adr/0008-model-layer-and-agent-loop.md)).
+- **FR-F7.** Markdown front matter as document metadata. All fields are stored raw (as JSON in the registry); known fields are interpreted by role: `title` and `aliases` go to full-text search, `tags`, `category` and `status` become filters, `date`, `created_at`, `updated_at` and `period` become date filters, `summary` and `entities` are indexed as text. Unknown fields are stored but not indexed. In settings, the user edits a "field → role" mapping with these defaults and can add fields. YAML is read only with a safe loader and a size limit (QA-9); a bad value gives an indexing note, not an error. The Markdown parser already returns the raw front matter text ([spec](specs/markdown-parser.md)).
 
 ## 3. Quality attributes
 
