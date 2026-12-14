@@ -22,7 +22,7 @@ def free_port() -> int:
 @pytest.fixture
 def core_url() -> Iterator[str]:
     port = free_port()
-    process = subprocess.Popen(
+    process = subprocess.Popen(  # noqa: S603 - fixed argv, no shell, no outside input
         [sys.executable, "-m", "docassist", "--port", str(port)],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,

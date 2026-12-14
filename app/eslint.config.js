@@ -14,6 +14,10 @@ module.exports = defineConfig([
       angular.configs.tsRecommended,
     ],
     processor: angular.createProcessor(),
+    // Declared so that no-implied-eval recognizes them.
+    languageOptions: {
+      globals: { window: 'readonly', setTimeout: 'readonly', setInterval: 'readonly' },
+    },
     rules: {
       '@angular-eslint/directive-selector': [
         'error',
@@ -29,6 +33,24 @@ module.exports = defineConfig([
           type: 'element',
           prefix: 'app',
           style: 'kebab-case',
+        },
+      ],
+      // Security (ADR-0006): no code from strings, no way around Angular's sanitization.
+      'no-eval': 'error',
+      'no-implied-eval': 'error',
+      'no-new-func': 'error',
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'MemberExpression[property.name=/^bypassSecurityTrust/]',
+          message:
+            'Text from documents and the model must go through Angular sanitization (ADR-0006).',
+        },
+        {
+          selector:
+            'AssignmentExpression > MemberExpression.left[property.name=/^(innerHTML|outerHTML)$/]',
+          message:
+            'Do not write HTML directly; bind it in a template so Angular sanitizes it (ADR-0006).',
         },
       ],
     },
