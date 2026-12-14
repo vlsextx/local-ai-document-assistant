@@ -65,3 +65,10 @@ test:
     {{core}} pytest
     {{app}} test
     cargo test {{shell}}
+
+# Needs network, so it is not part of `check`: run it after changing dependencies
+# and before a release (docs/git-workflow.md).
+# Check the locked dependencies for known vulnerabilities
+audit:
+    {{core}} pip-audit --skip-editable
+    {{npm}} audit --prefix app
