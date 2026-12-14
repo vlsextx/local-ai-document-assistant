@@ -47,12 +47,13 @@ fmt-check:
     {{app}} fmt:check
     cargo fmt {{shell}} --check
 
-# Static analysis and layer boundaries (ADR-0009)
+# Static analysis, security rules, layer boundaries (ADR-0009), secrets in the git history
 lint:
     {{core}} ruff check
     {{core}} lint-imports
     {{app}} lint
     cargo clippy {{shell}} --all-targets -- -D warnings
+    gitleaks git --no-banner --redact
 
 # Type checking
 typecheck:
