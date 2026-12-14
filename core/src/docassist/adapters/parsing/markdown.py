@@ -3,7 +3,7 @@
 from markdown_it import MarkdownIt
 from mdit_py_plugins.front_matter import front_matter_plugin
 
-from docassist.parsing.document import (
+from docassist.domain.document import (
     Block,
     BlockKind,
     ParsedDocument,

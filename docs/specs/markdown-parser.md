@@ -21,7 +21,7 @@ Out of scope (other modules, later):
 
 ## Contract
 
-Module `docassist.parsing`. The types are shared with the future PDF parsers.
+Function `parse_markdown` in `docassist.adapters.parsing`; the types in `docassist.domain.document` are shared with the future PDF parsers (layers: [ADR-0009](../adr/0009-architecture-and-ai-boundary.md)).
 
 ```python
 class BlockKind(StrEnum):
@@ -79,14 +79,14 @@ def parse_markdown(data: bytes) -> ParsedDocument: ...
 ## Constraints
 
 - **Dependencies:** standard library, `markdown-it-py` (CommonMark, with the `table` rule enabled) and `mdit-py-plugins` (front matter). Both MIT, chosen in ADR-0007. No other new dependencies; in particular no YAML parser and no `linkify-it-py`.
-- `docassist.parsing` does not import the web layer (`fastapi`, `pydantic`, `uvicorn`) and does no I/O: no file system, no network, no logging of document content.
+- `docassist.adapters.parsing` does not import the web layer (`fastapi`, `pydantic`, `uvicorn`) and does no I/O: no file system, no network, no logging of document content.
 - Documents are untrusted input: nothing from them is executed or rendered; HTML is never produced.
 - Immutable results: frozen dataclasses and tuples.
 - Pyright strict and ruff pass without suppressions in the new code.
 
 ## Implementation steps
 
-1. Contract: types and errors in `docassist/parsing/document.py`, `parse_markdown` stub.
+1. Contract: types and errors in `docassist/domain/document.py`, `parse_markdown` stub.
 2. Failing tests in `core/tests/unit/test_markdown_parser.py` (red).
 3. Decoding: BOM, invalid UTF-8, line endings.
 4. Blocks with line ranges from the `markdown-it-py` token stream; front matter returned raw; HTML skipped.
