@@ -2,13 +2,13 @@
 
 import pytest
 
-from docassist.parsing import (
+from docassist.adapters.parsing import parse_markdown
+from docassist.domain.document import (
     Block,
     BlockKind,
     ParsedDocument,
     ParseError,
     UnsupportedEncodingError,
-    parse_markdown,
 )
 
 
