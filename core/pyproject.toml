@@ -40,9 +40,11 @@ select = ["E", "W", "F", "I", "UP", "B", "SIM", "RUF"]
 typeCheckingMode = "strict"
 pythonVersion = "3.14"
 include = ["src", "tests"]
+extraPaths = ["src", "tests"]  # tests: test doubles via `from fakes import ...`
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 
