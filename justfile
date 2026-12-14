@@ -47,9 +47,10 @@ fmt-check:
     {{app}} fmt:check
     cargo fmt {{shell}} --check
 
-# Static analysis
+# Static analysis and layer boundaries (ADR-0009)
 lint:
     {{core}} ruff check
+    {{core}} lint-imports
     {{app}} lint
     cargo clippy {{shell}} --all-targets -- -D warnings
 

@@ -45,3 +45,33 @@ include = ["src", "tests"]
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+
+# Core layers (ADR-0009); `lint-imports` runs in `just lint`.
+[tool.importlinter]
+root_package = "docassist"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Core layers: cli -> api -> adapters -> domain"
+type = "layers"
+layers = [
+    "docassist.cli",
+    "docassist.api",
+    "docassist.adapters",
+    "docassist.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Domain depends on the standard library only"
+type = "forbidden"
+source_modules = ["docassist.domain"]
+forbidden_modules = [
+    "fastapi",
+    "httpx",
+    "markdown_it",
+    "mdit_py_plugins",
+    "pydantic",
+    "pydantic_settings",
+    "starlette",
+    "uvicorn",
+]
