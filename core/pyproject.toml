@@ -54,11 +54,11 @@ root_package = "docassist"
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
-name = "Core layers: cli -> api -> adapters -> domain"
+name = "Core layers: cli -> api | config -> adapters -> domain"
 type = "layers"
 layers = [
     "docassist.cli",
-    "docassist.api",
+    "docassist.api | docassist.config",
     "docassist.adapters",
     "docassist.domain",
 ]
