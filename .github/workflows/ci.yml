@@ -81,7 +81,7 @@ jobs:
           fi
           curl -sSfL -o "$file" "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/${file}"
           echo "$sum  $file" | sha256sum --check --strict
-          if [ "$RUNNER_OS" = "Windows" ]; then unzip -q -o "$file" gitleaks.exe; else tar -xzf "$file" gitleaks; fi
+          if [ "$RUNNER_OS" = "Windows" ]; then 7z x -y "$file" gitleaks.exe > /dev/null; else tar -xzf "$file" gitleaks; fi
           echo "$dir" >> "$GITHUB_PATH"
 
       - run: just setup
