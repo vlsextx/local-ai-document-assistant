@@ -116,8 +116,9 @@ def test_denies_a_symlink_to_a_folder_outside(tree: Tree) -> None:
     assert denied(FileSandbox(tree.root), "linked/data.md") == DenyReason.OUTSIDE_ROOT
 
 
-@pytest.mark.skipif(sys.platform != "win32", reason="junctions exist only on Windows")
 def test_denies_a_junction_to_a_folder_outside(tree: Tree) -> None:
+    if sys.platform != "win32":  # a check in the body, so pyright on Linux skips the rest
+        pytest.skip("junctions exist only on Windows")
     import _winapi  # Windows only; creating a junction needs no privileges
 
     _winapi.CreateJunction(str(tree.outside), str(tree.root / "junction"))
