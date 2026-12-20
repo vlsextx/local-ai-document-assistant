@@ -129,7 +129,7 @@ Both take a `FileSandbox` of one location. `list_documents` uses `FileSandbox.li
 
 ### Command
 
-`docassist ask --root DIR QUESTION` builds the sandbox for `DIR`, the tools, the registry and the `llama-server` client from the settings, runs the loop and prints as events arrive: reasoning to stderr (dimmed when stderr is a terminal), `→ <tool>(<arguments>)` and `← <first line of the result or the error>` to stderr, the answer to stdout, and at the end the sources (`[S1] path > heading (lines a-b)`) and the finish reason. Exit code `0` for `answered`, `1` otherwise; a `ModelError` prints its reason and exits with `2`. The request metrics come from the adapter's log on stderr.
+`docassist ask --root DIR QUESTION` builds the sandbox for `DIR`, the tools, the registry and the `llama-server` client from the settings, runs the loop and prints as events arrive: reasoning to stderr (dimmed when stderr is a terminal), `-> <tool>(<arguments>)` and `<- <first line of the result or the error>` to stderr (ASCII, so a Windows console in a legacy code page can print them), the answer to stdout, and at the end the sources (`[S1] path > heading (lines a-b)`) and the finish reason. Exit code `0` for `answered`, `1` otherwise; a `ModelError` prints its reason and exits with `2`. The request metrics come from the adapter's log on stderr.
 
 ## Constraints
 
@@ -142,7 +142,7 @@ Both take a `FileSandbox` of one location. `list_documents` uses `FileSandbox.li
 2. Tools: tests (red), then `list_documents` and `read_document` (green).
 3. Registry: tests (red), then the registry (green).
 4. Agent loop: tests against `FakeChatModel` and fake tools (red), then the loop (green).
-5. Command `docassist ask` and `docassist judge`; README and `.env.example`.
+5. Command `docassist ask` and `docassist judge`; README and `.env.example`. `docassist` without a command still starts the service.
 
 ## Tests
 
