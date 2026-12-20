@@ -1,5 +1,6 @@
 """File sandbox: reads files inside one document location (docs/specs/file-sandbox.md)."""
 
+from collections.abc import Collection
 from enum import StrEnum
 from fnmatch import fnmatchcase
 from pathlib import Path
@@ -51,3 +52,6 @@ class FileSandbox:
         if any(fnmatchcase(name, pattern) for pattern in SENSITIVE_NAMES):
             raise AccessDeniedError(DenyReason.SENSITIVE_FILE)
         return target.read_bytes()
+
+    def list_files(self, folder: Path | str = "", *, suffixes: Collection[str]) -> list[str]:
+        raise NotImplementedError
