@@ -6,7 +6,7 @@ The adapter of the chat-model port to `llama-server` ([ADR-0008](../adr/0008-mod
 
 In scope: the port changes, the settings of the model client, the adapter `docassist.adapters.llm`.
 
-Out of scope: embeddings and the reranker (their ports come with search); starting `llama-server` (FR-F6); checking at start that the server serves the configured model (comes with the index status, FR-14).
+Out of scope: embeddings and the reranker (their ports come with search); starting `llama-server` (FR-F6); checking at start that the server serves the configured model (comes with the index status, FR-14). Logging the optional `timings` of `llama-server` (in the usage chunk: `prompt_ms`, `predicted_per_second`, `cache_n` and others; not part of the OpenAI API) for the latency evals (QA-3); found by the probe of 2026-12-20.
 
 ## Contract
 
