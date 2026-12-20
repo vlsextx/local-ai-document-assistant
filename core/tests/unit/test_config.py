@@ -12,6 +12,8 @@ from docassist.config import Settings
 FAKE_KEY = "sk-fake-0123456789abcdef"
 URL_VAR = "DOCASSIST_LLAMA_URL"
 KEY_VAR = "DOCASSIST_LLAMA_API_KEY"
+MODEL_VAR = "DOCASSIST_LLAMA_MODEL"
+TIMEOUT_VAR = "DOCASSIST_LLAMA_TIMEOUT_SECONDS"
 
 
 @pytest.fixture
@@ -20,6 +22,8 @@ def env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> pytest.MonkeyPatch:
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv(URL_VAR, raising=False)
     monkeypatch.delenv(KEY_VAR, raising=False)
+    monkeypatch.delenv(MODEL_VAR, raising=False)
+    monkeypatch.delenv(TIMEOUT_VAR, raising=False)
     return monkeypatch
 
 
@@ -40,6 +44,8 @@ def test_defaults_to_the_local_llama_server_without_a_key(env: pytest.MonkeyPatc
 
     assert str(settings.llama_url) == "http://127.0.0.1:9931/"
     assert settings.llama_api_key is None
+    assert settings.llama_model == "Qwen3.5-9B-DeepSeek-V4-Flash-MTP"
+    assert settings.llama_timeout_seconds == 120
 
 
 def test_reads_the_environment(env: pytest.MonkeyPatch) -> None:
@@ -63,6 +69,66 @@ def test_reads_an_env_file(env: pytest.MonkeyPatch, tmp_path: Path) -> None:
 
 def test_rejects_a_url_that_is_not_http(env: pytest.MonkeyPatch) -> None:
     env.setenv(URL_VAR, "ftp://127.0.0.1/models")
+
+    with pytest.raises(ValidationError):
+        load()
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://127.0.0.1:9931",
+        "http://127.0.0.2:9931",
+        "http://localhost:9931",
+        "http://[::1]:9931",
+    ],
+)
+def test_accepts_a_loopback_model_address(env: pytest.MonkeyPatch, url: str) -> None:
+    env.setenv(URL_VAR, url)
+
+    assert load().llama_url.host is not None
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://192.168.1.5:9931",
+        "http://0.0.0.0:9931",
+        "https://example.com/v1",
+        "http://127.0.0.1.nip.io:9931",
+        "http://user@10.0.0.1:9931",
+    ],
+)
+def test_rejects_a_model_address_that_is_not_loopback(env: pytest.MonkeyPatch, url: str) -> None:
+    # Document data must not leave the machine through the model client (QA-8, ADR-0010).
+    env.setenv(URL_VAR, url)
+
+    with pytest.raises(ValidationError) as excinfo:
+        load()
+
+    assert "loopback" in str(excinfo.value)
+
+
+def test_reads_the_model_and_the_timeout(env: pytest.MonkeyPatch) -> None:
+    env.setenv(MODEL_VAR, "other-model")
+    env.setenv(TIMEOUT_VAR, "600")
+
+    settings = load()
+
+    assert settings.llama_model == "other-model"
+    assert settings.llama_timeout_seconds == 600
+
+
+def test_rejects_an_empty_model(env: pytest.MonkeyPatch) -> None:
+    env.setenv(MODEL_VAR, "")
+
+    with pytest.raises(ValidationError):
+        load()
+
+
+@pytest.mark.parametrize("seconds", ["0", "-1", "601", "abc"])
+def test_rejects_a_timeout_out_of_range(env: pytest.MonkeyPatch, seconds: str) -> None:
+    env.setenv(TIMEOUT_VAR, seconds)
 
     with pytest.raises(ValidationError):
         load()
