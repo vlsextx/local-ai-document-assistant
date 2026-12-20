@@ -3,29 +3,11 @@
 import json
 
 import pytest
+from fakes import FakeTool
 
 from docassist.app.tools import ToolRegistry
 from docassist.domain.agent import CitedSource, Passage, SourceRef, ToolError, ToolOutput
-from docassist.domain.chat import ToolCall, ToolSpec
-
-
-class FakeTool:
-    """Returns a fixed output, or raises a fixed error, and records its arguments."""
-
-    def __init__(self, name: str, result: ToolOutput | Exception) -> None:
-        self._name = name
-        self._result = result
-        self.arguments: list[str] = []
-
-    @property
-    def spec(self) -> ToolSpec:
-        return ToolSpec(self._name, f"the {self._name} tool", {"type": "object"})
-
-    async def run(self, arguments: str) -> ToolOutput:
-        self.arguments.append(arguments)
-        if isinstance(self._result, Exception):
-            raise self._result
-        return self._result
+from docassist.domain.chat import ToolCall
 
 
 def source(path: str, line: int, *heading: str) -> SourceRef:
