@@ -80,7 +80,7 @@ async def judge_answer(
 
 ### Rules
 
-1. **Normalization** (`normalize_fragment_id`): strip whitespace and the brackets `[]()【】`, drop a `cite` prefix with an optional `:` (case-insensitive), replace Cyrillic look-alike letters with Latin ones (`А В С Е Н К М О Р Т Х` and their lower-case forms), upper-case. `" [Cite: с12] "` → `"S12"` when `с` is Cyrillic. The function is idempotent.
+1. **Normalization** (`normalize_fragment_id`): fragment ids have the form `S<number>`, as the agent gives them ([agent loop spec](agent-loop.md)) and the eval set uses them. Strip whitespace and the brackets `[]()【】`, drop a `cite` prefix with an optional `:` (case-insensitive), upper-case, and replace the Cyrillic `С` with `S`: models transliterate ids by sound (the spike saw `[Д3-2]` for `D3-2`), and `S` is written `С` in Cyrillic. `" [Cite: с12] "` → `"S12"` when `с` is Cyrillic. Other letters stay as they are: an id in another form is not a known id, and the retry tells the model the known ones. The function is idempotent.
 2. **Invariants** (`judgement_violations` returns one readable message per broken rule, empty when valid):
    - every cited id, normalized, is one of the case's fragment ids;
    - `supported` has at least one cited fragment and no unsupported claims;
@@ -109,7 +109,7 @@ async def judge_answer(
 
 ## Tests
 
-- Normalization. Normal: `S1`, `[S1]`, `cite: S1`, `Cite S1`, Cyrillic `С1`, lower case `s1`. Property: idempotent; the result has no Cyrillic look-alikes, brackets or surrounding whitespace.
+- Normalization. Normal: `S1`, `[S1]`, `cite: S1`, `Cite S1`, Cyrillic `С1` and `с1`, lower case `s1`. Other letters unchanged: Latin `C1`, Cyrillic `Д3`. Property: idempotent; the result has no Cyrillic `С`, brackets or surrounding whitespace; a decorated `S<number>` becomes the plain id.
 - Invariants. One valid case per verdict; each rule broken alone; an unknown id; an id that is valid only after normalization.
 - Use case, with the fake:
   - valid output on the first attempt → one request, `response_schema` equals the model's JSON Schema, `max_tokens` passed, `cited_fragments` normalized;

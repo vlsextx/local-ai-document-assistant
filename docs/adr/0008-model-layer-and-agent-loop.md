@@ -43,7 +43,7 @@ Requirements involved: FR-8 to FR-11, FR-15 to FR-17, FR-20, QA-1, QA-3, QA-4, Q
 - **Step limit 8.** On the last step the core sends the request without tools (`tool_choice: none`) and asks for an answer from what was found.
 - **Compact tool results and a context budget per turn.** A tool returns a few short fragments, not whole documents: every new 30k tokens of context cost ~25 s of prompt processing.
 - **Each fragment in a tool result carries a ready citation token** to copy, in the exact format the answer should use, for example `cite: [S12]`. Ids are short, made of a Latin letter and digits, so the model does not transliterate them and they are not confused with numbers in the text.
-- **Sources of an answer (FR-10) come from the fragments the agent read**, which the core knows from the tool results. Citation markers in the answer text are parsed tolerantly (other brackets, prefixes such as `Cite`, Cyrillic look-alike letters) and only point at fragments; a missing marker does not lose a source.
+- **Sources of an answer (FR-10) come from the fragments the agent read**, which the core knows from the tool results. Citation markers in the answer text are parsed tolerantly (other brackets, prefixes such as `Cite`, ids transliterated into Cyrillic such as `[Д3-2]`) and only point at fragments; a missing marker does not lose a source.
 - **Answer only from the sources.** The system prompt tells the model to answer from the fragments only, and to mark any general knowledge clearly as such (in S2 the model added unsupported safety advice to "what should I do" answers).
 
 ### Reasoning and long generations
