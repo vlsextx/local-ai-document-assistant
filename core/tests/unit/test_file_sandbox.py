@@ -71,7 +71,9 @@ def test_allows_dot_dot_that_stays_inside_the_root(tree: Tree) -> None:
     assert FileSandbox(tree.root).read_bytes("sub/../notes.md") == b"notes"
 
 
-@pytest.mark.parametrize("name", ["env.md", "keys.md", "my.env.md", "keynote.txt"])
+@pytest.mark.parametrize(
+    "name", ["env.md", "keys.md", "my.env.md", "keynote.txt", "npmrc.md", "kdbx.md"]
+)
 def test_reads_files_whose_names_only_resemble_secrets(tree: Tree, name: str) -> None:
     (tree.root / name).write_bytes(b"harmless")
 
@@ -151,6 +153,10 @@ def test_error_message_is_the_reason_without_the_path(tree: Tree) -> None:
         "id_ecdsa",
         "id_ed25519.pub",
         ".netrc",
+        ".git-credentials",
+        ".npmrc",
+        ".pypirc",
+        "passwords.kdbx",
     ],
 )
 def test_denies_secret_files_inside_the_root(tree: Tree, name: str) -> None:
@@ -194,6 +200,95 @@ def test_reading_a_folder_raises_an_os_error(tree: Tree) -> None:
     # IsADirectoryError on POSIX, PermissionError on Windows.
     with pytest.raises((IsADirectoryError, PermissionError)):
         FileSandbox(tree.root).read_bytes("sub")
+
+
+# Listing (rule 6)
+
+MARKDOWN = {".md"}
+
+
+def junction_or_skip(target: Path, junction: Path) -> None:
+    if sys.platform != "win32":  # a check in the body, so pyright on Linux skips the rest
+        pytest.skip("junctions exist only on Windows")
+    import _winapi  # Windows only; creating a junction needs no privileges
+
+    _winapi.CreateJunction(str(target), str(junction))
+
+
+def test_lists_the_files_of_the_root_sorted_with_slashes(tree: Tree) -> None:
+    (tree.root / "sub" / "deeper").mkdir()
+    (tree.root / "sub" / "deeper" / "a.md").write_bytes(b"a")
+
+    assert FileSandbox(tree.root).list_files(suffixes=MARKDOWN) == [
+        "notes.md",
+        "sub/deeper/a.md",
+        "sub/guide.md",
+    ]
+
+
+def test_lists_the_files_of_a_subfolder(tree: Tree) -> None:
+    assert FileSandbox(tree.root).list_files("sub", suffixes=MARKDOWN) == ["sub/guide.md"]
+
+
+def test_filters_by_suffix_ignoring_case(tree: Tree) -> None:
+    (tree.root / "README.MD").write_bytes(b"readme")
+    (tree.root / "data.txt").write_bytes(b"text")
+    (tree.root / "md").write_bytes(b"no suffix")
+
+    assert FileSandbox(tree.root).list_files(suffixes=MARKDOWN) == [
+        "README.MD",
+        "notes.md",
+        "sub/guide.md",
+    ]
+
+
+def test_leaves_out_sensitive_names(tree: Tree) -> None:
+    (tree.root / "id_rsa.md").write_bytes(b"secret")
+    (tree.root / "sub" / ".env.md").write_bytes(b"secret")
+
+    assert FileSandbox(tree.root).list_files(suffixes=MARKDOWN) == ["notes.md", "sub/guide.md"]
+
+
+def test_leaves_out_a_link_to_a_file_outside(tree: Tree) -> None:
+    symlink_or_skip(tree.root / "linked.md", tree.outside / "data.md")
+
+    assert FileSandbox(tree.root).list_files(suffixes=MARKDOWN) == ["notes.md", "sub/guide.md"]
+
+
+def test_does_not_follow_a_link_to_a_folder_outside(tree: Tree) -> None:
+    symlink_or_skip(tree.root / "linked", tree.outside)
+
+    assert FileSandbox(tree.root).list_files(suffixes=MARKDOWN) == ["notes.md", "sub/guide.md"]
+
+
+def test_does_not_follow_a_junction_to_a_folder_outside(tree: Tree) -> None:
+    junction_or_skip(tree.outside, tree.root / "junction")
+
+    assert FileSandbox(tree.root).list_files(suffixes=MARKDOWN) == ["notes.md", "sub/guide.md"]
+
+
+def test_does_not_loop_on_a_junction_to_the_root(tree: Tree) -> None:
+    junction_or_skip(tree.root, tree.root / "sub" / "loop")
+
+    assert FileSandbox(tree.root).list_files(suffixes=MARKDOWN) == ["notes.md", "sub/guide.md"]
+
+
+def test_lists_an_empty_folder(tree: Tree) -> None:
+    (tree.root / "empty").mkdir()
+
+    assert FileSandbox(tree.root).list_files("empty", suffixes=MARKDOWN) == []
+
+
+def test_denies_listing_a_folder_outside(tree: Tree) -> None:
+    with pytest.raises(AccessDeniedError) as excinfo:
+        FileSandbox(tree.root).list_files("..", suffixes=MARKDOWN)
+
+    assert excinfo.value.reason == DenyReason.OUTSIDE_ROOT
+
+
+def test_listing_a_file_raises_not_a_directory(tree: Tree) -> None:
+    with pytest.raises(NotADirectoryError):
+        FileSandbox(tree.root).list_files("notes.md", suffixes=MARKDOWN)
 
 
 # Property: no path made of `..`, `.` and names of the tree leaks the outside files

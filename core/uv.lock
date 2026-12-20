@@ -207,10 +207,11 @@ wheels = [
 
 [[package]]
 name = "docassist"
-version = "0.0.6"
+version = "0.0.7"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
+    { name = "httpx2" },
     { name = "markdown-it-py" },
     { name = "mdit-py-plugins" },
     { name = "pydantic-settings" },
@@ -219,7 +220,6 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "httpx2" },
     { name = "hypothesis" },
     { name = "import-linter" },
     { name = "pip-audit" },
@@ -232,6 +232,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.165.0" },
+    { name = "httpx2", specifier = ">=2.17.0" },
     { name = "markdown-it-py", specifier = ">=4.3.0" },
     { name = "mdit-py-plugins", specifier = ">=0.7.0" },
     { name = "pydantic-settings", specifier = ">=2.16.4" },
@@ -240,7 +241,6 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "httpx2", specifier = ">=2.17.0" },
     { name = "hypothesis", specifier = ">=6.170.35" },
     { name = "import-linter", specifier = ">=2.17" },
     { name = "pip-audit", specifier = ">=2.10.1" },
