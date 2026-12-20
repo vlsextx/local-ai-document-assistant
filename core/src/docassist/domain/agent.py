@@ -1,9 +1,17 @@
 """Agent loop: tools and their results (docs/specs/agent-loop.md)."""
 
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Protocol
 
-from docassist.domain.chat import ToolSpec
+from docassist.domain.chat import (
+    ContentDelta,
+    ReasoningDelta,
+    Refused,
+    ToolCall,
+    ToolSpec,
+    Usage,
+)
 
 
 @dataclass(frozen=True)
@@ -50,3 +58,35 @@ class Tool(Protocol):
 class CitedSource:
     id: str  # "S1", "S2", ... in the order the fragments were returned
     source: SourceRef
+
+
+@dataclass(frozen=True)
+class ToolStarted:
+    call: ToolCall
+
+
+@dataclass(frozen=True)
+class ToolFinished:
+    call_id: str
+    name: str
+    content: str  # exactly what the model gets as the tool message
+    error: str | None  # the error code, or None
+
+
+class AgentFinishReason(StrEnum):
+    ANSWERED = "answered"
+    TOO_LONG = "too_long"  # a request reached max_tokens (FR-17)
+    STEP_LIMIT = "step_limit"  # the model still called tools on the last step
+    REFUSED = "refused"
+
+
+@dataclass(frozen=True)
+class AgentFinished:
+    reason: AgentFinishReason
+    sources: tuple[CitedSource, ...]
+    usage: Usage  # summed over the requests of the turn
+
+
+type AgentEvent = (
+    ReasoningDelta | ContentDelta | Refused | ToolStarted | ToolFinished | AgentFinished
+)
