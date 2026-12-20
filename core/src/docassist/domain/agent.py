@@ -44,3 +44,9 @@ class Tool(Protocol):
     async def run(self, arguments: str) -> ToolOutput:
         """Run with the JSON arguments the model wrote; expected failures raise `ToolError`."""
         ...
+
+
+@dataclass(frozen=True)
+class CitedSource:
+    id: str  # "S1", "S2", ... in the order the fragments were returned
+    source: SourceRef
