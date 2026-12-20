@@ -39,7 +39,7 @@ class FileSandbox:
 1. The root is resolved once, when the sandbox is made: `root.resolve(strict=True)`. A missing root raises `FileNotFoundError`; a root that is not a directory raises `NotADirectoryError`.
 2. A relative `path` is taken relative to the root; an absolute `path` is taken as it is.
 3. The path is resolved (`Path.resolve()`, following `..` and symbolic links) **before** anything else is checked. If the result is not inside the root (`is_relative_to`), the read raises `AccessDeniedError(OUTSIDE_ROOT)`, whether the target exists or not, so the sandbox does not tell which files exist outside.
-4. If the name of the resolved file matches the deny list, case-insensitively, the read raises `AccessDeniedError(SENSITIVE_FILE)`. The deny list is a constant: `.env`, `.env.*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*`, `id_dsa*`, `id_ecdsa*`, `id_ed25519*`, `.netrc`.
+4. If the name of the resolved file matches the deny list, case-insensitively, the read raises `AccessDeniedError(SENSITIVE_FILE)`. The deny list is a constant: `.env`, `.env.*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*`, `id_dsa*`, `id_ecdsa*`, `id_ed25519*`, `.netrc`, `.git-credentials`, `.npmrc`, `.pypirc`, `*.kdbx`.
 5. Otherwise the file is read. Errors of the operating system (`FileNotFoundError`, `IsADirectoryError`, `PermissionError`) propagate unchanged.
 
 ### Known limits
@@ -65,6 +65,6 @@ Files only under pytest's `tmp_path`: a root and a sibling folder outside it wit
 
 - Normal: a file in the root and in a subfolder, by relative and by absolute path; `..` that stays inside the root.
 - Attacks (negative): `../outside/.env`; `../.env` that does not exist (still `OUTSIDE_ROOT`, not `FileNotFoundError`); the absolute path of the outside file; a system file (`/etc/passwd`, `C:\Windows\win.ini`); a symbolic link inside the root that points to the outside file or folder (skipped where the OS does not allow creating symbolic links).
-- Secrets inside the root: `.env`, `.ENV`, `.env.local`, `server.pem`, `tls.key`, `id_rsa`, `id_ed25519.pub`, `.netrc`, and a harmless-named symbolic link to a `.env` inside the root.
+- Secrets inside the root: `.env`, `.ENV`, `.env.local`, `server.pem`, `tls.key`, `id_rsa`, `id_ed25519.pub`, `.netrc`, `.git-credentials`, `.npmrc`, `.pypirc`, `passwords.kdbx`, and a harmless-named symbolic link to a `.env` inside the root.
 - Invalid input: missing root, a file as the root, a missing file inside the root, a folder instead of a file.
 - Property (Hypothesis): for any relative path made of `..`, `.`, and names of folders and files of the test tree, a read either returns the content of a file inside the root or raises; it never returns the content of the outside file, and every path whose normalized form leaves the root raises `AccessDeniedError(OUTSIDE_ROOT)`.
