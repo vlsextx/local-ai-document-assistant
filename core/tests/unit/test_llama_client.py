@@ -2,7 +2,7 @@
 
 import json
 import logging
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Mapping
 from typing import Any
 
 import httpx2
@@ -30,8 +30,8 @@ from docassist.domain.chat import (
 BASE_URL = "http://127.0.0.1:9931"
 MODEL = "test-model"
 FAKE_KEY = "sk-fake-0123456789abcdef"
-SECRET_TEXT = "the secret plan"  # message text that must not be logged
-QUESTION = (ChatMessage(Role.USER, SECRET_TEXT),)
+PRIVATE_TEXT = "the private plan"  # message text that must not be logged
+QUESTION = (ChatMessage(Role.USER, PRIVATE_TEXT),)
 LIST_TOOL = ToolSpec("list_documents", "List files", {"type": "object"})
 
 type Reply = httpx2.Response | Exception
@@ -122,7 +122,7 @@ async def collect(
     *,
     tools: tuple[ToolSpec, ...] = (),
     tool_choice: ToolChoice = "auto",
-    response_schema: dict[str, object] | None = None,
+    response_schema: Mapping[str, object] | None = None,
 ) -> list[ChatEvent]:
     stream = model.stream(
         QUESTION,
@@ -147,7 +147,7 @@ async def test_sends_a_plain_streaming_request() -> None:
     assert request.url.path == "/v1/chat/completions"
     assert server.body() == {
         "model": MODEL,
-        "messages": [{"role": "user", "content": SECRET_TEXT}],
+        "messages": [{"role": "user", "content": PRIVATE_TEXT}],
         "stream": True,
         "stream_options": {"include_usage": True},
         "max_tokens": 100,
@@ -401,6 +401,15 @@ async def test_a_failure_after_the_first_chunk_interrupts_without_retry() -> Non
     assert len(server.requests) == 1
 
 
+async def test_a_failure_after_the_headers_but_before_the_first_chunk_is_unavailable() -> None:
+    server = Server(httpx2.Response(200, stream=BrokenStream(b"")))
+
+    error = await errors_of(server)
+
+    assert error.reason is ModelErrorReason.UNAVAILABLE
+    assert len(server.requests) == 1
+
+
 async def test_the_error_message_holds_no_url_or_body() -> None:
     server = Server(httpx2.Response(401, text="invalid key " + FAKE_KEY))
 
@@ -452,7 +461,7 @@ async def test_logs_neither_messages_nor_the_key(caplog: pytest.LogCaptureFixtur
 
     assert server.requests[0].headers["Authorization"] == f"Bearer {FAKE_KEY}"
     assert FAKE_KEY not in caplog.text
-    assert SECRET_TEXT not in caplog.text
+    assert PRIVATE_TEXT not in caplog.text
 
 
 # Client
@@ -461,7 +470,7 @@ async def test_logs_neither_messages_nor_the_key(caplog: pytest.LogCaptureFixtur
 def test_creates_a_client_with_timeouts_and_without_a_key() -> None:
     client = create_client(BASE_URL, api_key=None, read_timeout=42)
 
-    assert str(client.base_url) == BASE_URL + "/"
+    assert client.base_url == httpx2.URL(BASE_URL)
     assert client.timeout.connect == 5
     assert client.timeout.read == 42
     assert "Authorization" not in client.headers
