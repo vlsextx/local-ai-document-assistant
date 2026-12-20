@@ -71,7 +71,9 @@ def test_allows_dot_dot_that_stays_inside_the_root(tree: Tree) -> None:
     assert FileSandbox(tree.root).read_bytes("sub/../notes.md") == b"notes"
 
 
-@pytest.mark.parametrize("name", ["env.md", "keys.md", "my.env.md", "keynote.txt"])
+@pytest.mark.parametrize(
+    "name", ["env.md", "keys.md", "my.env.md", "keynote.txt", "npmrc.md", "kdbx.md"]
+)
 def test_reads_files_whose_names_only_resemble_secrets(tree: Tree, name: str) -> None:
     (tree.root / name).write_bytes(b"harmless")
 
@@ -151,6 +153,10 @@ def test_error_message_is_the_reason_without_the_path(tree: Tree) -> None:
         "id_ecdsa",
         "id_ed25519.pub",
         ".netrc",
+        ".git-credentials",
+        ".npmrc",
+        ".pypirc",
+        "passwords.kdbx",
     ],
 )
 def test_denies_secret_files_inside_the_root(tree: Tree, name: str) -> None:
