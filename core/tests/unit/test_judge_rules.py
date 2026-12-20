@@ -13,14 +13,9 @@ from docassist.domain.judge import (
     normalize_fragment_id,
 )
 
-CYR_ES = "\N{CYRILLIC CAPITAL LETTER ES}"  # looks like Latin C
+CYR_ES = "\N{CYRILLIC CAPITAL LETTER ES}"  # how S is transliterated into Cyrillic
 CYR_ES_SMALL = "\N{CYRILLIC SMALL LETTER ES}"
-CYR_A = "\N{CYRILLIC CAPITAL LETTER A}"
-CYRILLIC_LOOKALIKES = "\N{CYRILLIC CAPITAL LETTER A}\N{CYRILLIC CAPITAL LETTER VE}" + (
-    "\N{CYRILLIC CAPITAL LETTER ES}\N{CYRILLIC CAPITAL LETTER IE}\N{CYRILLIC CAPITAL LETTER EN}"
-    "\N{CYRILLIC CAPITAL LETTER KA}\N{CYRILLIC CAPITAL LETTER EM}\N{CYRILLIC CAPITAL LETTER O}"
-    "\N{CYRILLIC CAPITAL LETTER ER}\N{CYRILLIC CAPITAL LETTER TE}\N{CYRILLIC CAPITAL LETTER HA}"
-)
+CYR_DE = "\N{CYRILLIC CAPITAL LETTER DE}"
 BRACKETS = "[]()\N{LEFT BLACK LENTICULAR BRACKET}\N{RIGHT BLACK LENTICULAR BRACKET}"
 IDS = ("S1", "S2", "S3")
 
@@ -50,7 +45,9 @@ def judgement(
         ("[cite: " + CYR_ES_SMALL + "12]", "S12"),
         ("(S3)", "S3"),
         ("\N{LEFT BLACK LENTICULAR BRACKET}S2\N{RIGHT BLACK LENTICULAR BRACKET}", "S2"),
-        (CYR_A + "7", "A7"),
+        (CYR_ES_SMALL + "1", "S1"),
+        ("C1", "C1"),  # Latin C is another letter, not S
+        (CYR_DE + "3", CYR_DE + "3"),  # other letters stay; the id is then unknown
     ],
 )
 def test_normalizes_a_fragment_id(raw: str, expected: str) -> None:
@@ -74,10 +71,11 @@ def test_normalization_is_idempotent(raw: str) -> None:
 
 
 @given(st.one_of(decorated_id, st.text(max_size=20)))
-def test_normalized_id_has_no_lookalikes_brackets_or_outer_spaces(raw: str) -> None:
+def test_normalized_id_has_no_cyrillic_es_brackets_or_outer_spaces(raw: str) -> None:
     result = normalize_fragment_id(raw)
 
-    assert not set(result) & set(CYRILLIC_LOOKALIKES)
+    assert CYR_ES not in result
+    assert CYR_ES_SMALL not in result
     assert result == result.strip()
     assert not result or (result[0] not in BRACKETS and result[-1] not in BRACKETS)
 
