@@ -150,6 +150,19 @@ async def test_drops_whole_passages_that_do_not_fit() -> None:
     assert [s.id for s in sources] == ["S1"]  # a dropped passage gets no id
 
 
+async def test_the_separator_counts_against_the_limit() -> None:
+    first = "[S1] guide.md > Pump > Warranty (lines 5-6)\n24 months."
+    second = "[S2] notes/a.md (lines 1-2)\na"
+    limit = len(first) + 2 + len(second) - 1  # two characters of separator between them
+    registry = ToolRegistry(
+        [FakeTool("read_document", ToolOutput(passages=PASSAGES))], max_output_chars=limit
+    )
+
+    _, _, sources = await registry.run(call("read_document"))
+
+    assert [s.id for s in sources] == ["S1"]
+
+
 async def test_ids_of_dropped_passages_are_not_used() -> None:
     registry = ToolRegistry(
         [FakeTool("read_document", ToolOutput(passages=PASSAGES))], max_output_chars=60
