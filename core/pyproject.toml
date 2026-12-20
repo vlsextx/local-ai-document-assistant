@@ -5,6 +5,7 @@ description = "Core service of the local AI document assistant"
 requires-python = ">=3.14"
 dependencies = [
     "fastapi>=0.165.0",
+    "httpx2>=2.17.0",
     "markdown-it-py>=4.3.0",
     "mdit-py-plugins>=0.7.0",
     "pydantic-settings>=2.16.4",
@@ -20,7 +21,6 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "httpx2>=2.17.0",
     "hypothesis>=6.170.35",
     "import-linter>=2.17",
     "pip-audit>=2.10.1",
@@ -58,12 +58,12 @@ root_package = "docassist"
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
-name = "Core layers: cli -> api | config -> adapters -> domain"
+name = "Core layers: cli -> api | config -> app | adapters -> domain"
 type = "layers"
 layers = [
     "docassist.cli",
     "docassist.api | docassist.config",
-    "docassist.adapters",
+    "docassist.app | docassist.adapters",
     "docassist.domain",
 ]
 
@@ -74,9 +74,25 @@ source_modules = ["docassist.domain"]
 forbidden_modules = [
     "fastapi",
     "httpx",
+    "httpx2",
     "markdown_it",
     "mdit_py_plugins",
     "pydantic",
+    "pydantic_settings",
+    "starlette",
+    "uvicorn",
+]
+
+[[tool.importlinter.contracts]]
+name = "Application layer reaches the outside world only through ports"
+type = "forbidden"
+source_modules = ["docassist.app"]
+forbidden_modules = [
+    "fastapi",
+    "httpx",
+    "httpx2",
+    "markdown_it",
+    "mdit_py_plugins",
     "pydantic_settings",
     "starlette",
     "uvicorn",
