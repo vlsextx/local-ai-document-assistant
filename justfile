@@ -47,11 +47,13 @@ fmt-check:
     {{app}} fmt:check
     cargo fmt {{shell}} --check
 
-# Static analysis
+# Static analysis, security rules, layer boundaries (ADR-0009), secrets in the git history
 lint:
     {{core}} ruff check
+    {{core}} lint-imports
     {{app}} lint
     cargo clippy {{shell}} --all-targets -- -D warnings
+    gitleaks git --no-banner --redact
 
 # Type checking
 typecheck:
@@ -63,3 +65,10 @@ test:
     {{core}} pytest
     {{app}} test
     cargo test {{shell}}
+
+# Needs network, so it is not part of `check`: run it after changing dependencies
+# and before a release (docs/git-workflow.md).
+# Check the locked dependencies for known vulnerabilities
+audit:
+    {{core}} pip-audit --skip-editable
+    {{npm}} audit --prefix app

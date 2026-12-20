@@ -6,7 +6,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from docassist.parsing import UnsupportedEncodingError, parse_markdown
+from docassist.adapters.parsing import parse_markdown
+from docassist.domain.document import UnsupportedEncodingError
 
 # Characters that are easy to get wrong: a multi-code-point emoji, zero-width and
 # non-breaking spaces, NUL, Unicode line and paragraph separators, NEL, form feed,

@@ -59,3 +59,7 @@ A person, a family or a small project group whose members have no secrets from e
 - [ ] MCP server that gives local clients access to the knowledge base.
 - [ ] Evals on a test set of documents.
 - [ ] Privacy and resource usage optimization.
+
+## Development
+
+Commands, prerequisites and the rules for contributors and coding agents are in [AGENTS.md](AGENTS.md). Settings of the core, such as the `llama-server` address and API key, are environment variables: copy [core/.env.example](core/.env.example) to `core/.env` to set them locally.
