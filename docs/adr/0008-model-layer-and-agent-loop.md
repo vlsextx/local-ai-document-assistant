@@ -63,6 +63,7 @@ Each is measured with and without the change:
 4. The "answer only from the sources" rule: share of answers with unsupported additions.
 5. Sampler settings against repetition (llama.cpp DRY sampler, presence penalty) and repetition detection in the stream: rate of endless loops.
 6. Precise tool descriptions and a "when to stop searching" criterion: number of agent steps and reasoning length.
+7. The step budget shown to the model: (a) not shown, (b) the total number of steps in the system prompt, (c) (b) plus the steps left at the end of each tool result. A step is one model request, which can hold several tool calls. The number of steps left must not go into the system prompt: a prefix that changes on every step defeats the prompt cache of `llama-server`. Measured: number of agent steps, share of turns that reach the step limit, answer quality by the answer judge ([ADR-0010](0010-llama-client-judge-and-tools.md)), reasoning length.
 
 ## Consequences
 
