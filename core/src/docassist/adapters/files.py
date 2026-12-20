@@ -17,6 +17,10 @@ SENSITIVE_NAMES = (
     "id_ecdsa*",
     "id_ed25519*",
     ".netrc",
+    ".git-credentials",
+    ".npmrc",
+    ".pypirc",
+    "*.kdbx",
 )
 
 
