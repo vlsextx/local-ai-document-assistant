@@ -108,8 +108,8 @@ def run_agent(
 
 | Tool | Arguments (Pydantic, extra fields forbidden) | Output |
 |---|---|---|
-| `list_documents` | `folder: str = ""` (relative, at most 255 characters), `limit: int = 50` (1..200) | Text: one path per line, sorted; `… and N more` if cut |
-| `read_document` | `path: str` (relative, at most 255 characters, ends with `.md`), `heading: str \| None = None` (at most 200 characters), `max_blocks: int = 20` (1..50) | Passages: the blocks of the file, or only those under a heading whose title contains `heading` (case-insensitive), at most `max_blocks` |
+| `list_documents` | `folder: str = ""` (relative, at most 255 characters), `limit: int = 50` (1..200) | Text: one path per line, sorted; `... and N more` if cut; `(no Markdown files)` if there are none |
+| `read_document` | `path: str` (relative, at most 255 characters, ends with `.md`), `heading: str \| None = None` (at most 200 characters), `max_blocks: int = 20` (1..50) | Passages: the blocks of the file, or only those under a heading whose title contains `heading` (case-insensitive), at most `max_blocks`; text `N more blocks not shown` if cut, `(no blocks under that heading)` if none match |
 
 Both take a `FileSandbox` of one location. `list_documents` uses `FileSandbox.list_files` ([file sandbox spec](file-sandbox.md)) with the suffix `.md`.
 
