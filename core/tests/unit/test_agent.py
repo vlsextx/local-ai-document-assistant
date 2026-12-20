@@ -195,3 +195,12 @@ async def test_a_model_error_propagates(read: FakeTool) -> None:
 
     with pytest.raises(ModelError):
         await run(model, read)
+
+
+async def test_a_stream_without_an_end_is_a_protocol_error(read: FakeTool) -> None:
+    model = FakeChatModel((ContentDelta("24"),))
+
+    with pytest.raises(ModelError) as excinfo:
+        await run(model, read)
+
+    assert excinfo.value.reason is ModelErrorReason.PROTOCOL

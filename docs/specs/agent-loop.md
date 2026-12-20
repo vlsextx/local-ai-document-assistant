@@ -123,6 +123,7 @@ Both take a `FileSandbox` of one location. `list_documents` uses `FileSandbox.li
 6. **A step ends** with the port's `Finished`:
    - `tool_calls`: the loop yields `ToolStarted`, runs the call, yields `ToolFinished` for each call in order, adds the assistant message (with its tool calls) and the tool messages, and goes to the next step. On the last step this is `AgentFinished(STEP_LIMIT)` and no tool runs.
    - `stop`: `AgentFinished(ANSWERED)`. `length`: `AgentFinished(TOO_LONG)`. After a `Refused` event: `AgentFinished(REFUSED)`.
+   - A stream that ends without `Finished` breaks the port's contract: `ModelError(PROTOCOL)`, not a silent answer.
 7. **Pass-through:** `ReasoningDelta`, `ContentDelta` and `Refused` are yielded as they arrive. `AgentFinished.sources` lists every cited source of the turn; `usage` sums the usage of each request (missing usage counts as zero).
 8. **System prompt:** answer only from the fragments and cite them with their `[S<n>]` tokens; mark general knowledge as such; say when the documents do not answer the question; call tools only when the answer needs the documents.
 
