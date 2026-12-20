@@ -50,6 +50,11 @@ class ToolCallRequested:
     call: ToolCall
 
 
+@dataclass(frozen=True)
+class Refused:
+    text: str  # the model's explanation
+
+
 class FinishReason(StrEnum):
     STOP = "stop"
     TOOL_CALLS = "tool_calls"
@@ -57,14 +62,38 @@ class FinishReason(StrEnum):
 
 
 @dataclass(frozen=True)
+class Usage:
+    input_tokens: int
+    output_tokens: int
+
+
+@dataclass(frozen=True)
 class Finished:
     reason: FinishReason
+    usage: Usage | None = None  # None when the server did not report it
 
 
-type ChatEvent = ReasoningDelta | ContentDelta | ToolCallRequested | Finished
+type ChatEvent = ReasoningDelta | ContentDelta | ToolCallRequested | Refused | Finished
 
 # "none" forces a final answer without tools (last agent step, ADR-0008).
 type ToolChoice = Literal["auto", "none"]
+
+
+class ModelErrorReason(StrEnum):
+    UNAVAILABLE = "unavailable"  # no connection, or transient errors after all attempts
+    REJECTED = "rejected"  # the server refused the request
+    INTERRUPTED = "interrupted"  # the stream failed after its first chunk
+    PROTOCOL = "protocol"  # the stream is not what the API promises
+
+
+class ModelError(Exception):
+    """The model turn failed; the message holds no URL, body or key."""
+
+    def __init__(self, reason: ModelErrorReason, *, status: int | None = None) -> None:
+        message = reason.value if status is None else f"{reason.value} (HTTP {status})"
+        super().__init__(message)
+        self.reason = reason
+        self.status = status
 
 
 class ChatModelPort(Protocol):
@@ -75,6 +104,7 @@ class ChatModelPort(Protocol):
         tools: Sequence[ToolSpec] = (),
         tool_choice: ToolChoice = "auto",
         max_tokens: int,
+        response_schema: Mapping[str, object] | None = None,  # JSON Schema of the answer
     ) -> AsyncIterator[ChatEvent]:
-        """Stream one model turn; the last event is `Finished`."""
+        """Stream one model turn; the last event is `Finished`; failures raise `ModelError`."""
         ...
