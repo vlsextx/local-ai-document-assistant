@@ -140,7 +140,7 @@ async def test_reads_all_blocks_of_a_file(root: Path) -> None:
 
 
 async def test_reads_the_blocks_under_a_heading_ignoring_case(root: Path) -> None:
-    output = await read(root, args(path="guide.md", heading="warranty"))
+    output = await read(root, args(path="guide.md", heading="WARRANTY"))
 
     assert output == ToolOutput(passages=ALL_BLOCKS[2:4])
 
