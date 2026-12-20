@@ -1,4 +1,4 @@
-"""Commands `docassist ask` and `docassist judge` (docs/specs/agent-loop.md, docs/specs/answer-judge.md)."""
+"""Commands `docassist ask` and `docassist judge` (specs agent-loop.md, answer-judge.md)."""
 
 import io
 import json

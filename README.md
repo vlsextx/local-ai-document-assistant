@@ -63,3 +63,20 @@ A person, a family or a small project group whose members have no secrets from e
 ## Development
 
 Commands, prerequisites and the rules for contributors and coding agents are in [AGENTS.md](AGENTS.md). Settings of the core, such as the `llama-server` address and API key, are environment variables: copy [core/.env.example](core/.env.example) to `core/.env` to set them locally.
+
+### Running with a local model
+
+The core talks only to a `llama-server` on the same machine ([ADR-0008](docs/adr/0008-model-layer-and-agent-loop.md), [ADR-0010](docs/adr/0010-llama-client-judge-and-tools.md)); there is no cloud model, and the settings refuse a model address that is not loopback. Start `llama-server` with the chat model, then set `DOCASSIST_LLAMA_URL`, `DOCASSIST_LLAMA_MODEL` and, if the server needs one, `DOCASSIST_LLAMA_API_KEY` (see [core/.env.example](core/.env.example)).
+
+```sh
+# Ask a question about the Markdown files of one folder; the answer streams to stdout,
+# reasoning, tool calls and request metrics (model, latency_ms, tokens) to stderr.
+uv run --directory core docassist ask --root path/to/notes "How long is the warranty?"
+
+# Judge an answer for the eval set: a JSON file with question, fragments and answer.
+uv run --directory core docassist judge path/to/case.json
+```
+
+### Tests without a model
+
+`just check` needs no model, no API key and no network: the model is replaced by a fake that replays scripted turns (`core/tests/fakes.py`), and the `llama-server` client is tested against a mock transport.
